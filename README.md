@@ -7,7 +7,7 @@
 - 패키지: `com.jinisoft.jinibasket`
 - 버전: **1.1.1** (`versionCode 3`)
 - 최소 지원: Android 8.0 (API 26) / 대상: API 34
-- 크기: 약 5.9MB (arm64-v8a, armeabi-v7a, x86, x86_64)
+- 크기: 약 5.7MB (6,012,245바이트, arm64-v8a, armeabi-v7a, x86, x86_64)
 
 ## 업데이트 (v1.1.1부터)
 
