@@ -27,8 +27,8 @@ class GameEngine(
         const val BASE_FALL_SECONDS = 2.35f
         const val MAX_CROPS_ON_SCREEN = 5
 
-        private const val BASE_SPAWN_INTERVAL = 1.75f
-        private const val MIN_SPAWN_INTERVAL = 0.78f
+        private const val BASE_SPAWN_INTERVAL = 1.85f
+        private const val MIN_SPAWN_INTERVAL = 1.00f
         private const val NEON_CHANCE = 0.20f
         private const val NEON_GUARANTEE_AFTER = 7.5f
         private const val FIRST_SPAWN_DELAY = 1.2f
@@ -145,7 +145,7 @@ class GameEngine(
     fun difficulty(): Float {
         val byTime = elapsed / 150f
         val byCaught = caught * 0.012f
-        return 1f + min(0.85f, byTime + byCaught)
+        return 1f + min(0.75f, byTime + byCaught)
     }
 
     fun update(dt: Float) {
@@ -202,7 +202,7 @@ class GameEngine(
     }
 
     private fun nextSpawnInterval(): Float {
-        val base = (BASE_SPAWN_INTERVAL - caught * 0.02f).coerceAtLeast(MIN_SPAWN_INTERVAL)
+        val base = (BASE_SPAWN_INTERVAL - caught * 0.015f).coerceAtLeast(MIN_SPAWN_INTERVAL)
         return base * (0.85f + random.nextFloat() * 0.3f)
     }
 

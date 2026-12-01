@@ -332,7 +332,7 @@ class GameEngineTest {
 
         engine.advance(300f)
         assertTrue(engine.difficulty() > afterCatches)
-        assertTrue("난이도 상승에 상한이 있어야 합니다", engine.difficulty() <= 1.86f)
+        assertTrue("난이도 상승에 상한이 있어야 합니다", engine.difficulty() <= 1.76f)
     }
 
     @Test
