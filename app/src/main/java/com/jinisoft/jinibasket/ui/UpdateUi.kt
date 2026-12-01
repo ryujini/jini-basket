@@ -454,7 +454,7 @@ private fun PanelButton(
  * '업데이트' → 기다림 없이 곧바로 설치 화면, '나중에' → 이 버전은 다시 묻지 않습니다.
  */
 @Composable
-fun UpdateReadyDialog(enabled: Boolean = true) {
+fun UpdateReadyDialog(enabled: Boolean = true, onVisibilityChange: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val state by UpdateBus.state.collectAsState()
     var dismissed by remember { mutableStateOf(false) }
@@ -462,6 +462,11 @@ fun UpdateReadyDialog(enabled: Boolean = true) {
     var signatureMismatch by remember { mutableStateOf(false) }
     val version = state.info?.version
     val apk = state.readyApkPath?.let { File(it) }?.takeIf { it.isFile }
+    val show = enabled && !dismissed && state.phase == UpdatePhase.DOWNLOADED &&
+        version != null && apk != null && UpdateAutoCheck.skippedVersion(context) != version
+
+    // 창이 게임 위에 뜰 때는 게임을 잠시 멈추도록 화면에 알립니다.
+    LaunchedEffect(show) { onVisibilityChange(show) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         canInstall = InstallHelper.canInstall(context)
@@ -476,11 +481,8 @@ fun UpdateReadyDialog(enabled: Boolean = true) {
         }
     }
 
-    if (!enabled) return
-    if (dismissed) return
-    if (state.phase != UpdatePhase.DOWNLOADED) return
+    if (!show) return
     if (version == null || apk == null) return
-    if (UpdateAutoCheck.skippedVersion(context) == version) return
 
     AlertDialog(
         onDismissRequest = { },

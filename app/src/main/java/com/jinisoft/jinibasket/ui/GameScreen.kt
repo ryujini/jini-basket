@@ -450,7 +450,16 @@ fun JiniBasketApp() {
             UpdatePanel(onClose = { showUpdate = false })
         }
         // 앱을 켤 때 조용히 미리 받아 둔 새 버전이 있으면 '지금 바로 업데이트할까요?' 를 물어봅니다.
-        UpdateReadyDialog(enabled = !showUpdate)
+        // 창이 게임 위에 뜨면 잠시 멈춰서 작물을 놓치지 않게 합니다.
+        UpdateReadyDialog(
+            enabled = !showUpdate,
+            onVisibilityChange = { shown ->
+                if (phase == Phase.PLAYING) {
+                    paused = shown
+                    if (shown) bgm.pause() else bgm.resume()
+                }
+            }
+        )
     }
 }
 
