@@ -1,13 +1,26 @@
-# 지니바구니 (JiniBasket) v1.1.0
+# 지니바구니 (JiniBasket) v1.1.1
 
 굴러 내려오는 작물을 **딱 맞는 크기의 바구니**로 받아 내는 아케이드 게임입니다.
 **바구니가 두 개**(왼쪽·오른쪽)로 늘었고, **레벨 1~20** 스테이지와 **코드로 합성한 아케이드 BGM**이 들어갔습니다.
 안드로이드 네이티브(Kotlin + Jetpack Compose Canvas)로 만들었고, 그림·연출·음악·진동까지 전부 코드로 그립니다.
 
 - 패키지: `com.jinisoft.jinibasket`
-- 버전: **1.1.0** (`versionCode 2`)
+- 버전: **1.1.1** (`versionCode 3`)
 - 최소 지원: Android 8.0 (API 26) / 대상: API 34
-- 크기: 약 5.7MB (arm64-v8a, armeabi-v7a, x86, x86_64)
+- 크기: 약 5.9MB (arm64-v8a, armeabi-v7a, x86, x86_64)
+
+## 업데이트 (v1.1.1부터)
+
+앱이 스스로 새 버전을 확인하고 **백그라운드로 미리 받아 두는** 기능이 들어갔습니다.
+
+- 앱을 켜면 조용히 GitHub 최신 릴리스(`api.github.com/repos/ryujini/jini-basket/releases/latest`)를 확인합니다.
+- 새 버전이 있으면 사용자가 누르지 않아도 **포그라운드 서비스(`dataSync`)** 가 APK 를 앱 전용 캐시(`cacheDir/updates`)로 받아 둡니다. 알림바에 진행률이 보입니다.
+- 다 받으면 게임 화면에 **"새 버전(vX.Y.Z)이 준비됐어요. 지금 바로 업데이트할까요?"** 창이 떠서, `업데이트`를 누르면 기다림 없이 곧바로 안드로이드 설치 화면이 열립니다. `나중에`를 고른 버전은 다시 묻지 않습니다.
+- 앱이 화면에 없을 때 다 받으면, **알림을 누르면 바로 설치 화면**이 열립니다. `DownloadManager` 를 쓰지 않고 앱 전용 `FileProvider` 주소로 넘기므로 최근 안드로이드에서도 '내 파일'로 가지 않습니다.
+- 시작 화면 아래 **`v1.1.1 · 최신 버전 확인 / 업데이트`** 를 누르면 업데이트 화면에서 현재 버전·새 버전·내려받기 진행률·설치 버튼을 직접 다룰 수 있습니다.
+- `알 수 없는 앱 설치`가 꺼져 있으면 설치 화면 대신 설정으로 안내하고, 내려받은 APK 의 서명이 설치된 앱과 다르면 덮어쓰기가 안 된다는 것을 미리 알려 줍니다.
+
+> **v1.1.0 → v1.1.1 은 한 번만 삭제 후 설치**입니다. v1.1.0 까지는 전용 키(`8BD0EBD9…`)로, v1.1.1 부터는 지니 앱 공통 키(`4EF69447…`)로 서명해 서명이 달라졌기 때문입니다. v1.1.1 부터는 덮어쓰기 업데이트가 됩니다.
 
 ## 게임 규칙
 
@@ -85,17 +98,17 @@
 ```sh
 export JAVA_HOME=/workspace/tools/jdk-17.0.21.1+2
 export PATH="$JAVA_HOME/bin:$PATH"
-export SIGNING_KEY_FILE=/workspace/keys/jini-basket-release.jks
-export SIGNING_STORE_PASS=$(cat /workspace/keys/jini-basket-release.pass)
-export SIGNING_ALIAS=jinibasket
+export SIGNING_KEY_FILE=/workspace/keys/jini-release.p12
+export SIGNING_STORE_PASS=…   # keys/credentials.txt
+export SIGNING_ALIAS=jinibrowser
 export SIGNING_KEY_PASS=$SIGNING_STORE_PASS
 gradle :app:testDebugUnitTest
 gradle :app:assembleRelease
 ```
 
-GitHub Actions(`Build APK`)는 테스트 실행 후 APK 아티팩트를 올립니다(서명은 로컬 릴리스 키로 다시 합니다).
+GitHub Actions(`Build APK`)는 테스트 실행 후 공통 서명 키로 서명한 APK 아티팩트를 올립니다. 릴리스에는 이 아티팩트를 그대로 올립니다.
 
-## 단위 테스트 (78개)
+## 단위 테스트 (91개)
 
 - **두 바구니 독립 판정**: 같은 순간 양쪽에서 받기, 왼쪽 바구니가 오른쪽 레인을 못 받음, 크기·위치가 서로 영향 없음, 한쪽만 이동
 - **터치**: 왼쪽 절반 → 왼쪽 바구니만, 오른쪽 절반 → 오른쪽 바구니만, 두 손가락 동시
@@ -105,6 +118,7 @@ GitHub Actions(`Build APK`)는 테스트 실행 후 APK 아티팩트를 올립�
 - **공정성**: 같은 쪽에 작물이 1초 안에 연달아 떨어지지 않는지, 완벽한 로봇이 20레벨까지 깨는지
 - **BGM 합성**: 두 테마의 루프 길이·악보 24박 일치, 피버가 더 빠름(BPM·초당 음 수), 무음 구간 없음, 16비트 범위·적정 음량, 같은 입력에 항상 같은 파형, 루프 시작이 조용함
 - **화면 배치**: 레인 분리, 좌우 구역과 터치 사분면 일치, 바구니가 화면 밖으로 나가지 않음
+- **업데이트**: 버전 비교(`1.10 > 1.9`, `v` 접두어, 꼬리표), GitHub 릴리스 JSON 해석(APK 자산 선택), 진행률·크기 글자
 
 ```sh
 gradle :app:testDebugUnitTest
@@ -119,6 +133,6 @@ gradle :app:testDebugUnitTest --tests "*ScreenRenderTest*"   # 미리보기 PNG 
 
 ## 서명 키
 
-`keys/jini-basket-release.jks` (alias `jinibasket`, RSA 4096, 2026-12-01 ~ 2056-11-23, SHA-256 `8B:D0:EB:D9:…:29:5A`).
-v1.0.0 과 **같은 키**로 서명했으므로 덮어쓰기 설치가 됩니다. 재서명 절차는 `keys/README-jini-basket.md` 에 있습니다.
-**이 키를 잃으면 같은 앱으로는 업데이트를 올릴 수 없으니 꼭 백업해 두세요.**
+v1.1.1 부터는 **지니 앱 공통 키**로 서명합니다: `keys/jini-release.p12` (alias `jinibrowser`, 인증서 SHA-256 `4EF694473149B386435B47247AA2804CCDE50BCC74DABDAF4BC033CEBFF7AF2A`). GitHub Actions 의 `SIGNING_KEYSTORE_B64` secret 과 같은 키이며, 워크플로가 이 지문을 검사합니다.
+
+v1.0.0 ~ v1.1.0 릴리스는 전용 키(`8BD0EBD9…`, DN `OU=JiniBasket`)로 서명되어 있어, 그 키의 키스토어는 현재 workspace 에 없습니다. 그래서 **v1.1.0 에서 v1.1.1 로 갈 때만 삭제 후 설치**가 필요하고, v1.1.1 이후 버전은 모두 덮어쓰기로 올라갑니다.

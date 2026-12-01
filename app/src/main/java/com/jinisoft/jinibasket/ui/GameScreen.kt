@@ -71,6 +71,7 @@ import com.jinisoft.jinibasket.game.Lane
 import com.jinisoft.jinibasket.game.Levels
 import com.jinisoft.jinibasket.game.MissReason
 import com.jinisoft.jinibasket.game.Side
+import com.jinisoft.jinibasket.update.UpdateAutoCheck
 import kotlin.math.roundToInt
 
 private val Night = Color(0xFF080D24)
@@ -130,6 +131,8 @@ fun JiniBasketApp() {
     var hapticOn by remember { mutableStateOf(true) }
     var soundOn by remember { mutableStateOf(true) }
     var paused by remember { mutableStateOf(false) }
+    var showUpdate by remember { mutableStateOf(false) }
+    val appVersion = remember { UpdateAutoCheck.appVersion(context) }
     var countdown by remember { mutableStateOf(0f) }
     val frame = remember { mutableIntStateOf(0) }
 
@@ -429,6 +432,8 @@ fun JiniBasketApp() {
                 soundOn = soundOn,
                 onToggleHaptic = { hapticOn = !hapticOn; haptics.button() },
                 onToggleSound = { soundOn = !soundOn; if (!soundOn) sfx.button() },
+                version = appVersion,
+                onOpenUpdate = { haptics.button(); sfx.button(); showUpdate = true },
                 onStart = { haptics.button(); sfx.button(); startGame() }
             )
         }
@@ -441,6 +446,11 @@ fun JiniBasketApp() {
                 )
             }
         }
+        if (showUpdate) {
+            UpdatePanel(onClose = { showUpdate = false })
+        }
+        // 앱을 켤 때 조용히 미리 받아 둔 새 버전이 있으면 '지금 바로 업데이트할까요?' 를 물어봅니다.
+        UpdateReadyDialog(enabled = !showUpdate)
     }
 }
 
@@ -969,6 +979,8 @@ private fun StartOverlay(
     soundOn: Boolean,
     onToggleHaptic: () -> Unit,
     onToggleSound: () -> Unit,
+    version: String,
+    onOpenUpdate: () -> Unit,
     onStart: () -> Unit
 ) {
     Box(
@@ -1052,6 +1064,8 @@ private fun StartOverlay(
                 Spacer(Modifier.width(6.dp))
                 Text("효과음·BGM", color = SoftText, fontSize = 11.sp)
             }
+            Spacer(Modifier.height(6.dp))
+            UpdateEntry(version = version, onOpen = onOpenUpdate)
         }
     }
 }

@@ -18,8 +18,8 @@ android {
         applicationId = "com.jinisoft.jinibasket"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.1.1"
     }
 
     signingConfigs {
@@ -107,6 +107,8 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     testImplementation("junit:junit:4.13.2")
+    // 단위 테스트(JVM)에서도 org.json 을 실제로 쓰기 위해(안드로이드 런타임에는 기본 포함)
+    testImplementation("org.json:json:20240303")
 
     // 화면을 실제로 그려 보는 검사(로보렉트릭) — 실기기 없이 배치를 눈으로 확인합니다.
     testImplementation("org.robolectric:robolectric:4.13")

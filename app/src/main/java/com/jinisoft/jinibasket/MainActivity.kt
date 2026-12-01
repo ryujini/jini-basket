@@ -10,7 +10,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.lifecycleScope
 import com.jinisoft.jinibasket.ui.JiniBasketApp
+import com.jinisoft.jinibasket.update.AppVisibility
+import com.jinisoft.jinibasket.update.UpdateAutoCheck
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -30,5 +34,22 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+
+        // 앱을 켤 때 조용히 새 버전을 확인하고, 있으면 사용자 조작 없이 미리 받아 둡니다.
+        // 다 받으면 게임 화면이 '지금 바로 업데이트할까요?' 를 물어봅니다.
+        lifecycleScope.launch {
+            UpdateAutoCheck.checkOnLaunch(this@MainActivity, UpdateAutoCheck.appVersion(this@MainActivity))
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // 다운로드가 끝났을 때 앱이 화면에 보이는지 서비스가 알아야 합니다.
+        AppVisibility.onActivityStarted()
+    }
+
+    override fun onStop() {
+        AppVisibility.onActivityStopped()
+        super.onStop()
     }
 }
