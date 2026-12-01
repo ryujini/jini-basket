@@ -74,6 +74,18 @@ class Haptics(context: Context) {
         intArrayOf(0, 255, 0, 220, 0, 255)
     )
 
+    /** 레벨 클리어: 짧게 올라가는 축하 리듬 */
+    fun levelClear() = wave(
+        longArrayOf(0, 40, 40, 40, 40, 90),
+        intArrayOf(0, 150, 0, 200, 0, 255)
+    )
+
+    /** 레벨 20 전체 클리어: 길고 화려한 축하 */
+    fun victory() = wave(
+        longArrayOf(0, 90, 60, 90, 60, 120, 60, 260),
+        intArrayOf(0, 180, 0, 220, 0, 255, 0, 200, 0, 255)
+    )
+
     fun gameOver() = wave(
         longArrayOf(0, 170, 90, 170, 90, 300),
         intArrayOf(0, 255, 0, 200, 0, 255)

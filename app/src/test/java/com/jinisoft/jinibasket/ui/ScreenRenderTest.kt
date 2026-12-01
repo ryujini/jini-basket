@@ -106,6 +106,14 @@ class ScreenRenderTest {
                     flash = 0.9f,
                     time = 1.5f
                 )
+                // 오른쪽 바구니(대)도 함께 그려 두 바구니 배치를 확인합니다.
+                val br = Arena.shape(Lane.BOTTOM_RIGHT)
+                drawBasket(
+                    rimCenter = Offset(br.catchX * w, br.catchY * h),
+                    widthPx = BasketSize.LARGE.widthFactor * w,
+                    flash = 0f,
+                    time = 1.5f
+                )
                 // 받침선에 막 닿은 참외(중 바구니)
                 drawCrop(
                     kind = CropKind.KOREAN_MELON,

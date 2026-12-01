@@ -43,6 +43,12 @@ class Sfx {
 
     fun miss() = play(ToneGenerator.TONE_PROP_NACK, 220)
 
+    /** 레벨 클리어: 맑게 올라가는 확인음 */
+    fun levelClear() = play(ToneGenerator.TONE_PROP_PROMPT, 180)
+
+    /** 전체 클리어: 길게 울리는 축하음 */
+    fun victory() = play(ToneGenerator.TONE_PROP_ACK, 420)
+
     fun gameOver() = play(ToneGenerator.TONE_PROP_NACK, 380)
 
     fun button() = play(ToneGenerator.TONE_PROP_BEEP2, 30)

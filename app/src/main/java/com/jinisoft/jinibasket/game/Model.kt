@@ -43,6 +43,20 @@ enum class CropKind(
     }
 }
 
+/**
+ * 바구니가 담당하는 화면 쪽. 왼쪽 바구니는 좌상·좌하, 오른쪽 바구니는 우상·우하 레인을 맡습니다.
+ * 손가락 두 개로 양쪽 바구니를 동시에 움직일 수 있습니다.
+ */
+enum class Side(val label: String) {
+    LEFT("왼쪽"),
+    RIGHT("오른쪽");
+
+    val other: Side get() = if (this == LEFT) RIGHT else LEFT
+
+    /** 이 쪽에 속한 두 레인(위·아래). */
+    val lanes: List<Lane> get() = Lane.entries.filter { it.side == this }
+}
+
 /** 화면의 4개 레인: 좌상·우상·좌하·우하. */
 enum class Lane(val label: String) {
     TOP_LEFT("좌상"),
@@ -52,12 +66,31 @@ enum class Lane(val label: String) {
 
     val isTop: Boolean get() = this == TOP_LEFT || this == TOP_RIGHT
     val isLeft: Boolean get() = this == TOP_LEFT || this == BOTTOM_LEFT
+
+    /** 이 레인을 맡는 바구니. */
+    val side: Side get() = if (isLeft) Side.LEFT else Side.RIGHT
+
+    companion object {
+        /** 쪽과 위/아래로 레인을 고릅니다. */
+        fun of(side: Side, top: Boolean): Lane = when (side) {
+            Side.LEFT -> if (top) TOP_LEFT else BOTTOM_LEFT
+            Side.RIGHT -> if (top) TOP_RIGHT else BOTTOM_RIGHT
+        }
+    }
+}
+
+/** 한쪽 바구니의 상태: 어느 레인에 있고 크기가 무엇인지. */
+class Basket(val side: Side) {
+    var lane: Lane? = null
+        internal set
+    var size: BasketSize = BasketSize.MEDIUM
+        internal set
 }
 
 /** 놓친 이유. */
 enum class MissReason {
     NO_BASKET,   // 바구니를 두지 않아 그냥 떨어짐
-    WRONG_LANE,  // 다른 위치에 바구니가 있었음
+    WRONG_LANE,  // 같은 쪽의 다른 레인에 바구니가 있었음
     WRONG_SIZE   // 위치는 맞지만 바구니 크기가 작물과 다름
 }
 
@@ -82,8 +115,8 @@ class FallingCrop(
 
 /** 게임에서 일어난 일. 화면(진동·소리·파티클)이 이 이벤트를 보고 반응합니다. */
 sealed interface GameEvent {
-    data class BasketMoved(val lane: Lane) : GameEvent
-    data class SizeChanged(val size: BasketSize) : GameEvent
+    data class BasketMoved(val side: Side, val lane: Lane) : GameEvent
+    data class SizeChanged(val side: Side, val size: BasketSize) : GameEvent
     data class Caught(
         val kind: CropKind,
         val lane: Lane,
@@ -102,5 +135,20 @@ sealed interface GameEvent {
 
     data class FeverStarted(val seconds: Float) : GameEvent
     data object FeverEnded : GameEvent
+
+    /** 한 레벨을 깼습니다. 잠깐 멈추고 축하 연출을 합니다. */
+    data class LevelCleared(
+        val level: Int,
+        val totalScore: Int,
+        val heartsLeft: Int,
+        val heartBonus: Boolean
+    ) : GameEvent
+
+    /** 다음 레벨이 시작됐습니다. */
+    data class LevelStarted(val level: Int, val targetScore: Int) : GameEvent
+
+    /** 레벨 20까지 모두 깼습니다. */
+    data class Victory(val totalScore: Int, val maxLevel: Int) : GameEvent
+
     data object GameOver : GameEvent
 }
