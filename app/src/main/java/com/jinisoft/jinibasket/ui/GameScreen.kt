@@ -396,7 +396,7 @@ private fun Playfield(
                 val active = engine.basketLane == lane
                 drawPad(
                     center = catchPoint,
-                    halfWidth = w * 0.130f,
+                    halfWidth = w * 0.115f,
                     active = active,
                     time = fx.time,
                     dropFrom = rampEnd

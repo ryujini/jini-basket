@@ -26,9 +26,9 @@ import kotlin.math.sin
  * 모든 좌표는 0~1 비율로 받아 화면 크기에 맞춰 늘립니다.
  */
 
-private val WoodLight = Color(0xFF8A5C31)
-private val WoodMid = Color(0xFF6B4423)
-private val WoodDark = Color(0xFF3C2612)
+private val WoodLight = Color(0xFF9A6A38)
+private val WoodMid = Color(0xFF7A4E28)
+private val WoodDark = Color(0xFF452C15)
 private val WoodEdge = Color(0xFFCB9A6B)
 private val PadColor = Color(0xFF37E8C8)
 
@@ -129,7 +129,7 @@ fun DrawScope.drawRamp(from: Offset, to: Offset, highlight: Float = 0f) {
     val uy = dy / len
     val nx = -uy
     val ny = ux
-    val half = size.width * 0.040f
+    val half = size.width * 0.047f
 
     val a = Offset(from.x + nx * half, from.y + ny * half)
     val b = Offset(to.x + nx * half, to.y + ny * half)
@@ -179,48 +179,75 @@ fun DrawScope.drawRamp(from: Offset, to: Offset, highlight: Float = 0f) {
 /** 받침대(작물이 떨어지는 목표)와 점선 안내선. */
 fun DrawScope.drawPad(center: Offset, halfWidth: Float, active: Boolean, time: Float, dropFrom: Offset) {
     val pulse = 0.5f + 0.5f * sin(time * 5f)
-    val color = if (active) PadColor else Color(0xFF9AA6D6)
+    val color = if (active) PadColor else Color(0xFF6FD9FF)
+    val strength = if (active) 1f else 0.62f
 
+    // 떨어질 자리 점선
     drawLine(
-        color = color.copy(alpha = if (active) 0.55f else 0.20f),
+        color = color.copy(alpha = if (active) 0.60f else 0.26f),
         start = dropFrom,
         end = Offset(center.x, center.y),
-        strokeWidth = size.width * 0.006f,
-        pathEffect = PathEffect.dashPathEffect(floatArrayOf(7f, 13f), 0f)
+        strokeWidth = size.width * 0.007f,
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 14f), 0f)
     )
 
     val plateW = halfWidth * 2.15f
-    val plateH = halfWidth * 0.52f
+    val plateH = halfWidth * 0.60f
+
+    // 바닥 받침판
     drawOval(
-        color = Color(0xFF05071A).copy(alpha = 0.55f),
-        topLeft = Offset(center.x - plateW / 2f, center.y - plateH * 0.05f),
+        color = Color(0xFF071026).copy(alpha = 0.60f),
+        topLeft = Offset(center.x - plateW / 2f, center.y - plateH * 0.10f),
         size = Size(plateW, plateH)
     )
     drawOval(
         brush = Brush.radialGradient(
             listOf(
-                color.copy(alpha = if (active) 0.42f else 0.14f),
-                color.copy(alpha = if (active) 0.16f + 0.14f * pulse else 0.05f),
+                color.copy(alpha = 0.30f * strength + 0.16f * strength * pulse),
+                color.copy(alpha = 0.14f * strength),
                 Color.Transparent
             ),
-            center = Offset(center.x, center.y + plateH * 0.45f),
-            radius = plateW * 0.55f
+            center = Offset(center.x, center.y + plateH * 0.35f),
+            radius = plateW * 0.62f
         ),
-        topLeft = Offset(center.x - plateW / 2f, center.y - plateH * 0.05f),
+        topLeft = Offset(center.x - plateW / 2f, center.y - plateH * 0.10f),
         size = Size(plateW, plateH)
     )
     drawOval(
-        color = color.copy(alpha = if (active) 0.95f else 0.35f),
-        topLeft = Offset(center.x - plateW / 2f, center.y - plateH * 0.05f),
+        color = color.copy(alpha = (if (active) 0.95f else 0.55f)),
+        topLeft = Offset(center.x - plateW / 2f, center.y - plateH * 0.10f),
         size = Size(plateW, plateH),
-        style = Stroke(width = size.width * (if (active) 0.007f else 0.004f))
+        style = Stroke(width = size.width * (if (active) 0.008f else 0.005f))
     )
     if (active) {
         drawOval(
-            color = PadColor.copy(alpha = 0.20f + 0.25f * pulse),
-            topLeft = Offset(center.x - plateW * 0.62f, center.y - plateH * 0.35f),
-            size = Size(plateW * 1.24f, plateH * 1.6f),
-            style = Stroke(width = size.width * 0.004f)
+            color = PadColor.copy(alpha = 0.18f + 0.22f * pulse),
+            topLeft = Offset(center.x - plateW * 0.60f, center.y - plateH * 0.45f),
+            size = Size(plateW * 1.20f, plateH * 1.75f),
+            style = Stroke(width = size.width * 0.005f)
+        )
+    }
+
+    // 떨어지는 방향 표시(작은 갈매기)
+    val chevY = center.y - halfWidth * 0.62f
+    val chevW = halfWidth * 0.34f
+    val chevH = halfWidth * 0.22f
+    val chevColor = color.copy(alpha = (if (active) 0.75f else 0.30f) + 0.15f * pulse)
+    for (k in 0..1) {
+        val y = chevY - k * chevH * 1.5f
+        drawLine(
+            chevColor,
+            Offset(center.x - chevW, y),
+            Offset(center.x, y + chevH),
+            strokeWidth = size.width * 0.007f,
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            chevColor,
+            Offset(center.x, y + chevH),
+            Offset(center.x + chevW, y),
+            strokeWidth = size.width * 0.007f,
+            cap = StrokeCap.Round
         )
     }
 }
@@ -339,11 +366,11 @@ private fun DrawScope.drawNeonHalo(kind: CropKind, c: Offset, r: Float, time: Fl
     val pulse = 0.65f + 0.35f * sin(time * 7f)
     drawCircle(
         brush = Brush.radialGradient(
-            listOf(color.copy(alpha = 0.50f * pulse), color.copy(alpha = 0.16f * pulse), Color.Transparent),
+            listOf(color.copy(alpha = 0.42f * pulse), color.copy(alpha = 0.13f * pulse), Color.Transparent),
             center = c,
-            radius = r * 3.1f
+            radius = r * 2.7f
         ),
-        radius = r * 3.1f,
+        radius = r * 2.7f,
         center = c,
         blendMode = BlendMode.Plus
     )
@@ -429,6 +456,7 @@ private fun DrawScope.drawWatermelon(c: Offset, r: Float, time: Float) {
             size = Size(w * 0.42f, h * 0.36f)
         )
     }
+    drawPath(oval, Color(0xFF0F5C26), style = Stroke(width = r * 0.055f))
     // 꼭지
     drawLine(
         Color(0xFF2E7A32),
@@ -456,6 +484,7 @@ private fun DrawScope.drawPotato(c: Offset, r: Float) {
         center = Offset(c.x - r * 0.3f, c.y - r * 0.35f),
         radius = r * 1.5f
     ))
+    drawPath(body, Color(0xFF7A5526), style = Stroke(width = r * 0.055f))
     // 흙 묻은 자국
     drawOval(Color(0x4D6E4A20), Offset(c.x - r * 0.55f, c.y + r * 0.28f), Size(r * 0.44f, r * 0.24f))
     drawOval(Color(0x4D6E4A20), Offset(c.x + r * 0.30f, c.y - r * 0.52f), Size(r * 0.36f, r * 0.20f))
@@ -471,25 +500,28 @@ private fun DrawScope.drawPotato(c: Offset, r: Float) {
 }
 
 private fun DrawScope.drawSweetPotato(c: Offset, r: Float) {
-    rotate(degrees = -22f, pivot = c) {
+    rotate(degrees = -24f, pivot = c) {
         val body = Path().apply {
-            moveTo(c.x - r * 1.22f, c.y - r * 0.02f)
-            cubicTo(c.x - r * 1.10f, c.y - r * 0.70f, c.x + r * 0.35f, c.y - r * 0.86f, c.x + r * 1.10f, c.y - r * 0.28f)
-            cubicTo(c.x + r * 1.34f, c.y - r * 0.06f, c.x + r * 1.02f, c.y + r * 0.70f, c.x - r * 0.10f, c.y + r * 0.80f)
-            cubicTo(c.x - r * 0.86f, c.y + r * 0.86f, c.x - r * 1.20f, c.y + r * 0.48f, c.x - r * 1.22f, c.y - r * 0.02f)
+            moveTo(c.x - r * 1.30f, c.y + r * 0.06f)
+            cubicTo(c.x - r * 1.22f, c.y - r * 0.50f, c.x - r * 0.30f, c.y - r * 0.68f, c.x + r * 0.40f, c.y - r * 0.58f)
+            cubicTo(c.x + r * 1.02f, c.y - r * 0.48f, c.x + r * 1.30f, c.y + r * 0.02f, c.x + r * 1.10f, c.y + r * 0.34f)
+            cubicTo(c.x + r * 0.80f, c.y + r * 0.78f, c.x - r * 0.45f, c.y + r * 0.80f, c.x - r * 0.95f, c.y + r * 0.52f)
+            cubicTo(c.x - r * 1.20f, c.y + r * 0.36f, c.x - r * 1.32f, c.y + r * 0.24f, c.x - r * 1.30f, c.y + r * 0.06f)
             close()
         }
         drawPath(body, Brush.linearGradient(
-            listOf(Color(0xFF9B63B0), Color(0xFF7E4B8E), Color(0xFF5A3169)),
-            start = Offset(c.x - r, c.y - r), end = Offset(c.x + r, c.y + r)
+            listOf(Color(0xFFA26BB8), Color(0xFF7E4B8E), Color(0xFF552E64)),
+            start = Offset(c.x - r, c.y - r * 0.7f),
+            end = Offset(c.x + r, c.y + r * 0.7f)
         ))
+        drawPath(body, Color(0xFF4A2456), style = Stroke(width = r * 0.055f))
         // 속살이 비치는 밝은 부분
-        drawOval(Color(0x55E7C4F2), Offset(c.x - r * 0.55f, c.y - r * 0.30f), Size(r * 0.62f, r * 0.26f))
+        drawOval(Color(0x55E7C4F2), Offset(c.x - r * 0.55f, c.y - r * 0.26f), Size(r * 0.70f, r * 0.20f))
         // 뿌리 자국
-        drawCircle(Color(0xFF4A2B52).copy(alpha = 0.55f), r * 0.045f, Offset(c.x + r * 0.86f, c.y - r * 0.18f))
-        drawCircle(Color(0xFF4A2B52).copy(alpha = 0.55f), r * 0.045f, Offset(c.x - r * 0.98f, c.y + r * 0.22f))
-        drawCircle(Color(0xFF4A2B52).copy(alpha = 0.55f), r * 0.040f, Offset(c.x + r * 0.30f, c.y + r * 0.62f))
-        drawFace(Offset(c.x - r * 0.05f, c.y + r * 0.02f), r * 0.92f, Color(0xFF2C1430))
+        drawCircle(Color(0xFF4A2B52).copy(alpha = 0.55f), r * 0.04f, Offset(c.x + r * 1.02f, c.y - r * 0.10f))
+        drawCircle(Color(0xFF4A2B52).copy(alpha = 0.55f), r * 0.04f, Offset(c.x - r * 1.14f, c.y + r * 0.16f))
+        drawCircle(Color(0xFF4A2B52).copy(alpha = 0.50f), r * 0.035f, Offset(c.x + r * 0.16f, c.y + r * 0.58f))
+        drawFace(Offset(c.x - r * 0.05f, c.y + r * 0.02f), r * 0.86f, Color(0xFF2C1430))
     }
 }
 
@@ -519,6 +551,7 @@ private fun DrawScope.drawKoreanMelon(c: Offset, r: Float) {
             size = Size(w * 0.36f, h * 0.32f)
         )
     }
+    drawPath(oval, Color(0xFFAE7F0E), style = Stroke(width = r * 0.055f))
     drawCircle(Color(0xFF4E7A2C), r * 0.13f, Offset(c.x + w * 0.20f, c.y - h * 0.46f))
     drawFace(Offset(c.x, c.y + h * 0.10f), r, Color(0xFF5A4308))
 }
@@ -548,6 +581,7 @@ private fun DrawScope.drawChestnut(c: Offset, r: Float) {
             size = Size(r * 0.36f, r * 0.26f)
         )
     }
+    drawPath(body, Color(0xFF3A1F0B), style = Stroke(width = r * 0.06f))
     // 꼭지
     drawLine(
         Color(0xFF3E2B14),

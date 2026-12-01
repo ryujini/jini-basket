@@ -80,6 +80,13 @@ GitHub Actions(`Build APK`)는 테스트 실행 후 APK 아티팩트를 올립�
 gradle :app:testDebugUnitTest
 ```
 
+화면을 실기기 없이 눈으로 확인하는 미리보기 테스트(`ScreenRenderTest`, 로보렉트릭)도 들어 있습니다.
+PNG 는 `app/build/preview/` 에 저장되며, 오래 걸리므로 CI 에서는 자동으로 건너뜁니다.
+
+```sh
+gradle :app:testDebugUnitTest --tests "*ScreenRenderTest*"   # 미리보기 PNG 생성
+```
+
 ## 서명 키
 
 `keys/jini-basket-release.jks` (alias `jinibasket`, RSA 4096, 2026-12-01 ~ 2056-11-23).

@@ -72,6 +72,25 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all { test ->
+                // 로보렉트릭 캐시를 build 폴더 안에 둡니다(홈 디렉터리가 없는 빌드 환경 대비).
+                val roboHome = layout.buildDirectory.dir("robo-home").get().asFile.apply { mkdirs() }
+                test.systemProperty("user.home", roboHome.absolutePath)
+                test.systemProperty("java.io.tmpdir", roboHome.absolutePath)
+                // 화면 미리보기 테스트(로보렉트릭)는 오래 걸리고 로컬 확인용이므로
+                // CI(GitHub Actions 는 CI=true)와 -PskipPreview 에서는 건너뜁니다.
+                val skipPreview = project.hasProperty("skipPreview") ||
+                    System.getenv("CI") == "true"
+                if (skipPreview) {
+                    test.filter { excludeTestsMatching("*ScreenRenderTest*") }
+                }
+            }
+        }
+    }
 }
 
 dependencies {
@@ -88,4 +107,10 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     testImplementation("junit:junit:4.13.2")
+
+    // 화면을 실제로 그려 보는 검사(로보렉트릭) — 실기기 없이 배치를 눈으로 확인합니다.
+    testImplementation("org.robolectric:robolectric:4.13")
+    testImplementation("androidx.test.ext:junit:1.2.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

@@ -21,11 +21,11 @@ enum class CropKind(
     val radius: Float,
     val koreanName: String
 ) {
-    WATERMELON(BasketSize.LARGE, 1, 0.62f, 0.072f, "수박"),
-    POTATO(BasketSize.MEDIUM, 3, 1.00f, 0.049f, "감자"),
-    SWEET_POTATO(BasketSize.MEDIUM, 3, 0.92f, 0.046f, "고구마"),
-    KOREAN_MELON(BasketSize.MEDIUM, 3, 1.08f, 0.051f, "참외"),
-    CHESTNUT(BasketSize.SMALL, 5, 1.65f, 0.036f, "밤");
+    WATERMELON(BasketSize.LARGE, 1, 0.62f, 0.086f, "수박"),
+    POTATO(BasketSize.MEDIUM, 3, 1.00f, 0.058f, "감자"),
+    SWEET_POTATO(BasketSize.MEDIUM, 3, 0.92f, 0.055f, "고구마"),
+    KOREAN_MELON(BasketSize.MEDIUM, 3, 1.08f, 0.060f, "참외"),
+    CHESTNUT(BasketSize.SMALL, 5, 1.65f, 0.043f, "밤");
 
     /** 형광(네온) 버전의 발광 색. */
     val neonColorArgb: Long
