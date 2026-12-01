@@ -31,7 +31,9 @@ class GameEngine(
         private const val MIN_SPAWN_INTERVAL = 0.78f
         private const val NEON_CHANCE = 0.20f
         private const val NEON_GUARANTEE_AFTER = 7.5f
-        private const val FIRST_SPAWN_DELAY = 1.5f
+        private const val FIRST_SPAWN_DELAY = 1.2f
+        /** 곧 받침선에 닿을 작물이 있는 레인은 새 작물을 떨어뜨리지 않습니다(피할 수 없는 실패 방지). */
+        private const val LANE_BUSY_SECONDS = 1.1f
 
         /** 레인별 등장 확률(합 1.0). 수박이 조금 적게 나옵니다. */
         private val SPAWN_WEIGHTS = mapOf(
@@ -223,9 +225,13 @@ class GameEngine(
     }
 
     private fun pickLane(): Lane {
-        // 방금 떨어지기 시작한 작물과 같은 레인은 피해서 화면이 겹치지 않게 합니다.
-        val fresh = crops.filter { it.progress < 0.15f }.map { it.lane }.toSet()
-        val candidates = Lane.entries.filterNot { it in fresh }
+        // 방금 떨어진 작물과, 곧 받침선에 닿을 작물이 있는 레인은 피합니다.
+        val rate = difficulty()
+        val busy = crops.filter { crop ->
+            val remaining = (1f - crop.progress) * BASE_FALL_SECONDS / (crop.kind.fallSpeed * rate)
+            crop.progress < 0.15f || remaining < LANE_BUSY_SECONDS
+        }.map { it.lane }.toSet()
+        val candidates = Lane.entries.filterNot { it in busy }
         val pool = if (candidates.isEmpty()) Lane.entries else candidates
         return pool[random.nextInt(pool.size)]
     }

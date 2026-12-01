@@ -106,6 +106,7 @@ fun JiniBasketApp() {
     var hapticOn by remember { mutableStateOf(true) }
     var soundOn by remember { mutableStateOf(true) }
     var paused by remember { mutableStateOf(false) }
+    var countdown by remember { mutableStateOf(0f) }
     val frame = remember { mutableIntStateOf(0) }
 
     LaunchedEffect(hapticOn) { haptics.enabled = hapticOn }
@@ -232,6 +233,7 @@ fun JiniBasketApp() {
         fx.clear()
         summary = null
         paused = false
+        countdown = 3f
         phase = Phase.PLAYING
         hud = Hud(0, GameEngine.START_HEARTS, 0, 0, 0f, store.best)
     }
@@ -248,10 +250,15 @@ fun JiniBasketApp() {
             last = now
             fx.update(dt)
             if (phase == Phase.PLAYING && !paused) {
-                engine.update(dt)
-                val events = engine.drainEvents()
-                for (e in events) handle(e)
-                refreshHud()
+                if (countdown > 0f) {
+                    // 시작 전 3·2·1: 이 동안에는 작물이 떨어지지 않습니다.
+                    countdown = (countdown - dt).coerceAtLeast(0f)
+                } else {
+                    engine.update(dt)
+                    val events = engine.drainEvents()
+                    for (e in events) handle(e)
+                    refreshHud()
+                }
             }
             frame.intValue++
         }
@@ -287,6 +294,8 @@ fun JiniBasketApp() {
                     )
                     if (paused && phase == Phase.PLAYING) {
                         PausedOverlay(onResume = { paused = false })
+                    } else if (countdown > 0f) {
+                        CountdownOverlay(countdown)
                     }
                 }
             }
@@ -858,6 +867,38 @@ private fun StatRow(label: String, value: String) {
     ) {
         Text(label, color = SoftText, fontSize = 13.sp)
         Text(value, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun CountdownOverlay(countdown: Float) {
+    val number = kotlin.math.ceil(countdown).toInt().coerceIn(1, 3)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color(0x73051028)),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = "준비!",
+                color = Accent,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Black
+            )
+            Text(
+                text = "$number",
+                color = Color.White,
+                fontSize = 92.sp,
+                fontWeight = FontWeight.Black,
+                style = TextStyle(shadow = Shadow(Color(0xCC4CF0D4), Offset(0f, 0f), 32f))
+            )
+            Text(
+                text = "바구니를 옮기고 크기를 골라 두세요",
+                color = SoftText,
+                fontSize = 12.sp
+            )
+        }
     }
 }
 
