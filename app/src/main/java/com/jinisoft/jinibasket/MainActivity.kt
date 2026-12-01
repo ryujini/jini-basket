@@ -34,18 +34,19 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-
-        // 앱을 켤 때 조용히 새 버전을 확인하고, 있으면 사용자 조작 없이 미리 받아 둡니다.
-        // 다 받으면 게임 화면이 '지금 바로 업데이트할까요?' 를 물어봅니다.
-        lifecycleScope.launch {
-            UpdateAutoCheck.checkOnLaunch(this@MainActivity, UpdateAutoCheck.appVersion(this@MainActivity))
-        }
     }
 
     override fun onStart() {
         super.onStart()
         // 다운로드가 끝났을 때 앱이 화면에 보이는지 서비스가 알아야 합니다.
         AppVisibility.onActivityStarted()
+
+        // 앱을 켤 때 조용히 새 버전을 확인하고, 있으면 사용자 조작 없이 미리 받아 둡니다.
+        // 다 받으면 게임 화면이 '지금 바로 업데이트할까요?' 를 물어봅니다.
+        // (화면이 실제로 보이는 onStart 에서 시작해야 안드로이드 12+ 의 백그라운드 서비스 시작 제한에 걸리지 않습니다.)
+        lifecycleScope.launch {
+            UpdateAutoCheck.checkOnLaunch(this@MainActivity, UpdateAutoCheck.appVersion(this@MainActivity))
+        }
     }
 
     override fun onStop() {
