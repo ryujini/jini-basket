@@ -22,8 +22,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -59,6 +61,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.jinisoft.jinibasket.data.BestScore
+import com.jinisoft.jinibasket.data.InternetPolicy
+import com.jinisoft.jinibasket.data.ScoreBoard
+import com.jinisoft.jinibasket.data.ScoreEntry
 import com.jinisoft.jinibasket.fx.BgmPlayer
 import com.jinisoft.jinibasket.fx.BgmSynth
 import com.jinisoft.jinibasket.fx.Haptics
@@ -75,6 +80,9 @@ import com.jinisoft.jinibasket.game.Levels
 import com.jinisoft.jinibasket.game.MissReason
 import com.jinisoft.jinibasket.game.Side
 import com.jinisoft.jinibasket.update.UpdateAutoCheck
+import com.jinisoft.jinibasket.update.UpdateBus
+import com.jinisoft.jinibasket.update.UpdateService
+import com.jinisoft.jinibasket.update.UpdateState
 import kotlin.math.roundToInt
 
 private val Night = Color(0xFF080D24)
@@ -115,7 +123,13 @@ private data class RunSummary(
     val bestLevel: Int,
     val newRecord: Boolean,
     val victory: Boolean,
-    val clearedLevels: Int
+    val clearedLevels: Int,
+    /** 이번 판이 1~5위에 들면 그 순위, 아니면 null. */
+    val rank: Int? = null,
+    /** 이번 판이 끝난 뒤의 1~5위 목록. */
+    val board: List<ScoreEntry> = emptyList(),
+    /** 이번 판 기록(순위표에서 강조할 줄). */
+    val entry: ScoreEntry? = null
 )
 
 @Composable
@@ -127,16 +141,21 @@ fun JiniBasketApp() {
     val sfx = remember { Sfx(ringerModeOf) }
     val bgm = remember { BgmPlayer() }
     val store = remember { BestScore(context) }
+    val scoreBoard = remember { ScoreBoard(context) }
     val engine = remember { GameEngine() }
     val fx = remember { FxState() }
 
     var phase by remember { mutableStateOf(Phase.START) }
     var hud by remember { mutableStateOf(Hud(best = store.best, bestLevel = store.bestLevel)) }
     var summary by remember { mutableStateOf<RunSummary?>(null) }
+    var topScores by remember { mutableStateOf(scoreBoard.top) }
     var hapticOn by remember { mutableStateOf(true) }
     var soundOn by remember { mutableStateOf(true) }
     var paused by remember { mutableStateOf(false) }
     var showUpdate by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
+    var showRanking by remember { mutableStateOf(false) }
+    var internetAllowed by remember { mutableStateOf(InternetPolicy.isAllowed(context)) }
     val appVersion = remember { UpdateAutoCheck.appVersion(context) }
     var countdown by remember { mutableStateOf(0f) }
     var ringerMode by remember { mutableIntStateOf(currentRingerMode(context)) }
@@ -151,7 +170,12 @@ fun JiniBasketApp() {
         onDispose { ringerWatcher.stop() }
     }
 
-    LaunchedEffect(Unit) { bgm.prepare() }
+    LaunchedEffect(Unit) {
+        bgm.prepare()
+        // 폰에 저장된 '외부 인터넷 연결 허용' 값을 다시 읽어 화면과 맞춥니다.
+        InternetPolicy.reload(context)
+        internetAllowed = InternetPolicy.isAllowed(context)
+    }
     LaunchedEffect(hapticOn) { haptics.enabled = hapticOn }
     LaunchedEffect(soundOn, ringerMode) {
         // 앱 소리 토글이 켜져 있고 폰이 일반 모드일 때만 소리가 납니다.
@@ -183,6 +207,16 @@ fun JiniBasketApp() {
             rightSize = engine.basketSize(Side.RIGHT)
         )
         if (next != hud) hud = next
+    }
+
+    /** 설정에서 '외부 인터넷 연결 허용'을 바꿉니다. 끄면 진행 중인 내려받기도 바로 멈춥니다. */
+    fun setInternetAllowed(allowed: Boolean) {
+        InternetPolicy.setAllowed(context, allowed)
+        internetAllowed = allowed
+        if (!allowed) {
+            UpdateService.cancel(context)
+            UpdateBus.set(UpdateState())
+        }
     }
 
     fun handle(event: GameEvent) {
@@ -292,6 +326,16 @@ fun JiniBasketApp() {
                 fx.burst(0.3f, 0.45f, NeonPink, 30, 1.8f)
                 fx.burst(0.7f, 0.45f, Accent, 30, 1.8f)
                 val isRecord = store.record(engine.score, engine.maxCombo, Levels.MAX_LEVEL)
+                val entry = ScoreEntry(
+                    score = engine.score,
+                    level = Levels.MAX_LEVEL,
+                    maxCombo = engine.maxCombo,
+                    clearedLevels = engine.clearedLevels,
+                    victory = true,
+                    playedAt = System.currentTimeMillis()
+                )
+                val rank = scoreBoard.record(entry)
+                topScores = scoreBoard.top
                 summary = RunSummary(
                     score = engine.score,
                     best = store.best,
@@ -301,7 +345,10 @@ fun JiniBasketApp() {
                     bestLevel = store.bestLevel,
                     newRecord = isRecord,
                     victory = true,
-                    clearedLevels = engine.clearedLevels
+                    clearedLevels = engine.clearedLevels,
+                    rank = rank,
+                    board = scoreBoard.top,
+                    entry = entry
                 )
                 refreshHud()
                 phase = Phase.OVER
@@ -313,6 +360,16 @@ fun JiniBasketApp() {
                 bgm.stop()
                 fx.shake(0.035f, 0.6f)
                 val isRecord = store.record(engine.score, engine.maxCombo, engine.level)
+                val entry = ScoreEntry(
+                    score = engine.score,
+                    level = engine.level,
+                    maxCombo = engine.maxCombo,
+                    clearedLevels = engine.clearedLevels,
+                    victory = false,
+                    playedAt = System.currentTimeMillis()
+                )
+                val rank = scoreBoard.record(entry)
+                topScores = scoreBoard.top
                 summary = RunSummary(
                     score = engine.score,
                     best = store.best,
@@ -322,7 +379,10 @@ fun JiniBasketApp() {
                     bestLevel = store.bestLevel,
                     newRecord = isRecord,
                     victory = false,
-                    clearedLevels = engine.clearedLevels
+                    clearedLevels = engine.clearedLevels,
+                    rank = rank,
+                    board = scoreBoard.top,
+                    entry = entry
                 )
                 refreshHud()
                 phase = Phase.OVER
@@ -449,6 +509,7 @@ fun JiniBasketApp() {
             StartOverlay(
                 best = store.best,
                 bestLevel = store.bestLevel,
+                topScores = topScores,
                 hapticOn = hapticOn,
                 soundOn = soundOn,
                 ringerMode = ringerMode,
@@ -456,6 +517,8 @@ fun JiniBasketApp() {
                 onToggleSound = { soundOn = !soundOn; if (!soundOn) sfx.button() },
                 version = appVersion,
                 onOpenUpdate = { haptics.button(); sfx.button(); showUpdate = true },
+                onOpenRanking = { haptics.button(); sfx.button(); showRanking = true },
+                onOpenSettings = { haptics.button(); sfx.button(); showSettings = true },
                 onStart = { haptics.button(); sfx.button(); startGame() }
             )
         }
@@ -471,10 +534,31 @@ fun JiniBasketApp() {
         if (showUpdate) {
             UpdatePanel(onClose = { showUpdate = false })
         }
+        if (showRanking) {
+            RankingPanel(entries = topScores, onClose = { showRanking = false })
+        }
+        if (showSettings) {
+            SettingsPanel(
+                version = appVersion,
+                internetAllowed = internetAllowed,
+                onToggleInternet = { enabled ->
+                    haptics.button()
+                    sfx.button()
+                    setInternetAllowed(enabled)
+                },
+                hapticOn = hapticOn,
+                soundOn = soundOn,
+                ringerMode = ringerMode,
+                onToggleHaptic = { hapticOn = !hapticOn; haptics.button() },
+                onToggleSound = { soundOn = !soundOn; if (!soundOn) sfx.button() },
+                onOpenUpdate = { showSettings = false; showUpdate = true },
+                onClose = { showSettings = false }
+            )
+        }
         // 앱을 켤 때 조용히 미리 받아 둔 새 버전이 있으면 '지금 바로 업데이트할까요?' 를 물어봅니다.
         // 창이 게임 위에 뜨면 잠시 멈춰서 작물을 놓치지 않게 합니다.
         UpdateReadyDialog(
-            enabled = !showUpdate,
+            enabled = !showUpdate && !showSettings && !showRanking,
             onVisibilityChange = { shown ->
                 if (phase == Phase.PLAYING) {
                     paused = shown
@@ -1017,6 +1101,7 @@ private fun SizeButton(
 private fun StartOverlay(
     best: Int,
     bestLevel: Int,
+    topScores: List<ScoreEntry>,
     hapticOn: Boolean,
     soundOn: Boolean,
     ringerMode: Int,
@@ -1024,17 +1109,24 @@ private fun StartOverlay(
     onToggleSound: () -> Unit,
     version: String,
     onOpenUpdate: () -> Unit,
+    onOpenRanking: () -> Unit,
+    onOpenSettings: () -> Unit,
     onStart: () -> Unit
 ) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color(0xE60A1024))
-            .padding(20.dp),
+            .background(Color(0xE60A1024)),
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("🧺", fontSize = 52.sp)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("🧺", fontSize = 46.sp)
             Text(
                 text = "지니바구니",
                 color = Color.White,
@@ -1050,7 +1142,45 @@ private fun StartOverlay(
                 fontSize = 12.sp,
                 textAlign = TextAlign.Center
             )
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
+            // 1~5위 순위 (게임이 끝날 때마다 자동으로 저장됩니다)
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color(0x33222C55))
+                    .border(1.dp, Color(0x33FFC94D), RoundedCornerShape(18.dp))
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "🏆 순위 Top 5",
+                        color = Amber,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        "전체 보기 ›",
+                        color = Accent,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onOpenRanking() }
+                            .padding(horizontal = 6.dp, vertical = 3.dp)
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                TopScoreList(entries = topScores)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "최고 기록 ${best}점  ·  최고 레벨 " + if (bestLevel > 0) "LV.$bestLevel" else "-",
+                    color = SoftText,
+                    fontSize = 10.sp
+                )
+            }
+            Spacer(Modifier.height(12.dp))
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -1066,8 +1196,14 @@ private fun StartOverlay(
                 Spacer(Modifier.height(9.dp))
                 RuleLine(
                     "🧺",
-                    "아래 왼쪽·오른쪽 버튼으로 두 바구니 크기를 따로 바꿔요. 수박=대, 감자·고구마·참외=중, 밤=소"
+                    "아래 왼쪽·오른쪽 버튼으로 두 바구니 크기를 따로 바꿔요."
                 )
+                Spacer(Modifier.height(5.dp))
+                FruitRuleLine(BasketSize.LARGE)
+                Spacer(Modifier.height(3.dp))
+                FruitRuleLine(BasketSize.MEDIUM)
+                Spacer(Modifier.height(3.dp))
+                FruitRuleLine(BasketSize.SMALL)
                 Spacer(Modifier.height(9.dp))
                 RuleLine(
                     "🏁",
@@ -1080,23 +1216,15 @@ private fun StartOverlay(
                 )
             }
             Spacer(Modifier.height(12.dp))
-            Row {
-                Text(
-                    "최고 기록  $best 점",
-                    color = Amber,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    "최고 레벨  " + if (bestLevel > 0) "LV.$bestLevel" else "-",
-                    color = Accent,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-            Spacer(Modifier.height(12.dp))
             BigButton("시작하기", onStart)
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SmallPill("🏆 순위", onOpenRanking)
+                Spacer(Modifier.width(8.dp))
+                SmallPill("⚙ 설정", onOpenSettings)
+                Spacer(Modifier.width(8.dp))
+                SmallPill("🔄 업데이트", onOpenUpdate)
+            }
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ToggleChip(if (hapticOn) "📳" else "📴", hapticOn, onToggleHaptic)
@@ -1135,19 +1263,57 @@ private fun RuleLine(icon: String, text: String) {
     }
 }
 
+/** 바구니 크기별 과일 이름을 한 줄로. (예: `소 바구니 · 밤·포도·체리… = 5점`) */
+@Composable
+private fun FruitRuleLine(size: BasketSize) {
+    val point = CropKind.bySize[size]?.firstOrNull()?.points ?: 0
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            "${size.label} ${point}점",
+            color = if (size == BasketSize.LARGE) Amber else Accent,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Black,
+            modifier = Modifier.width(44.dp)
+        )
+        Text(
+            CropKind.namesFor(size),
+            color = Color(0xFFDCE4FF),
+            fontSize = 10.sp,
+            lineHeight = 15.sp
+        )
+    }
+}
+
+/** 시작 화면의 작은 버튼(순위·설정·업데이트). */
+@Composable
+private fun SmallPill(label: String, onClick: () -> Unit) {
+    Text(
+        label,
+        color = SoftText,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0x22FFFFFF))
+            .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(14.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 11.dp, vertical = 6.dp)
+    )
+}
+
 @Composable
 private fun GameOverOverlay(summary: RunSummary, onRetry: () -> Unit, onHome: () -> Unit) {
     val victory = summary.victory
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color(0xE60A1024))
-            .padding(20.dp),
+            .background(Color(0xE60A1024)),
         contentAlignment = Alignment.Center
     ) {
         Column(
             Modifier
                 .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp)
                 .clip(RoundedCornerShape(26.dp))
                 .background(
                     Brush.verticalGradient(
@@ -1164,6 +1330,7 @@ private fun GameOverOverlay(summary: RunSummary, onRetry: () -> Unit, onHome: ()
                     },
                     RoundedCornerShape(26.dp)
                 )
+                .verticalScroll(rememberScrollState())
                 .padding(22.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -1200,6 +1367,39 @@ private fun GameOverOverlay(summary: RunSummary, onRetry: () -> Unit, onHome: ()
             StatRow("받은 작물", "${summary.caught}개")
             StatRow("최대 콤보", "${summary.maxCombo} 콤보")
             StatRow("최고 점수", "${summary.best} 점")
+            Spacer(Modifier.height(12.dp))
+            // 이번 판이 몇 위에 들었는지 + 1~5위 목록
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0x2EFFC94D))
+                    .border(1.dp, Color(0x55FFC94D), RoundedCornerShape(16.dp))
+                    .padding(horizontal = 10.dp, vertical = 9.dp)
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "🏆 순위 Top 5",
+                        color = Amber,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        when {
+                            summary.rank == 1 -> "이번 판 1위!"
+                            summary.rank != null -> "이번 판 ${summary.rank}위!"
+                            summary.board.isEmpty() -> "기록 없음"
+                            else -> "5위 밖"
+                        },
+                        color = if (summary.rank != null) Amber else SoftText,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                TopScoreList(entries = summary.board, highlight = summary.entry)
+            }
             Spacer(Modifier.height(16.dp))
             BigButton(if (victory) "한 번 더" else "다시 하기", onRetry)
             Spacer(Modifier.height(8.dp))

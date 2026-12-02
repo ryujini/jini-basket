@@ -18,6 +18,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.jinisoft.jinibasket.MainActivity
 import com.jinisoft.jinibasket.R
+import com.jinisoft.jinibasket.data.InternetPolicy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -59,6 +60,14 @@ class UpdateService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action != ACTION_DOWNLOAD) {
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        // 설정에서 '외부 인터넷 연결 허용'을 껐으면 내려받지 않습니다.
+        if (!InternetPolicy.isAllowed(this)) {
+            UpdateBus.set(
+                UpdateState(phase = UpdatePhase.FAILED, status = InternetPolicy.BLOCKED_MESSAGE)
+            )
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -143,6 +152,10 @@ class UpdateService : Service() {
                 FileOutputStream(part).use { output ->
                     val buffer = ByteArray(64 * 1024)
                     while (true) {
+                        // 내려받는 도중 설정에서 인터넷을 끄면 바로 멈춥니다.
+                        if (!InternetPolicy.isAllowed(this@UpdateService)) {
+                            throw IOException(InternetPolicy.BLOCKED_MESSAGE)
+                        }
                         val read = input.read(buffer)
                         if (read < 0) break
                         output.write(buffer, 0, read)
@@ -404,6 +417,13 @@ class UpdateService : Service() {
          */
         fun start(context: Context, info: UpdateChecker.Info, auto: Boolean = false): Boolean {
             if (UpdateBus.isDownloading()) return false
+            // 설정에서 '외부 인터넷 연결 허용'을 껐으면 시작하지 않습니다.
+            if (!InternetPolicy.isAllowed(context)) {
+                UpdateBus.set(
+                    UpdateState(phase = UpdatePhase.FAILED, status = InternetPolicy.BLOCKED_MESSAGE)
+                )
+                return false
+            }
             val apk = info.apk ?: run {
                 UpdateBus.set(
                     UpdateState(
@@ -443,6 +463,15 @@ class UpdateService : Service() {
                 )
                 false
             }
+        }
+
+        /**
+         * 내려받기를 바로 멈춥니다(설정에서 '외부 인터넷 연결 허용'을 끓 때).
+         * 진행 중이던 포그라운드 알림도 함께 사라집니다.
+         */
+        fun cancel(context: Context) {
+            UpdateBus.set(UpdateState())
+            runCatching { context.stopService(Intent(context, UpdateService::class.java)) }
         }
     }
 }

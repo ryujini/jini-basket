@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import com.jinisoft.jinibasket.data.ScoreEntry
 import com.jinisoft.jinibasket.game.BasketSize
 import com.jinisoft.jinibasket.game.Lane
 import com.jinisoft.jinibasket.game.CropKind
@@ -137,7 +138,7 @@ class ScreenRenderTest {
                     flash = 0f,
                     time = 1.5f
                 )
-                // 받침선에 막 닿은 참외(중 바구니)
+                // 받침선에 막 닿은 참외(이제 대 바구니)
                 drawCrop(
                     kind = CropKind.KOREAN_MELON,
                     center = Offset(tl.catchX * w, tl.catchY * h - w * 0.03f),
@@ -175,31 +176,71 @@ class ScreenRenderTest {
         save("05-arena.png")
     }
 
+@Test
+    fun renderSettingsAndRanking() {
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            MaterialTheme {
+                SettingsPanel(
+                    version = "1.2.0",
+                    internetAllowed = true,
+                    onToggleInternet = {},
+                    hapticOn = true,
+                    soundOn = false,
+                    ringerMode = android.media.AudioManager.RINGER_MODE_NORMAL,
+                    onToggleHaptic = {},
+                    onToggleSound = {},
+                    onOpenUpdate = {},
+                    onClose = {}
+                )
+            }
+        }
+        repeat(6) { rule.mainClock.advanceTimeByFrame() }
+        save("12-settings.png")
+    }
+
+    @Test
+    fun renderRanking() {
+        rule.mainClock.autoAdvance = false
+        val now = 1_764_700_000_000L // 2025-11-xx
+        val entries = listOf(
+            ScoreEntry(412, level = 14, maxCombo = 22, clearedLevels = 13, victory = false, playedAt = now),
+            ScoreEntry(388, level = 20, maxCombo = 17, clearedLevels = 20, victory = true, playedAt = now - 86_400_000L),
+            ScoreEntry(305, level = 11, maxCombo = 14, clearedLevels = 10, victory = false, playedAt = now - 2 * 86_400_000L),
+            ScoreEntry(271, level = 9, maxCombo = 11, clearedLevels = 8, victory = false, playedAt = now - 3 * 86_400_000L),
+            ScoreEntry(190, level = 6, maxCombo = 9, clearedLevels = 5, victory = false, playedAt = now - 4 * 86_400_000L)
+        )
+        rule.setContent {
+            MaterialTheme {
+                RankingPanel(entries = entries, onClose = {})
+            }
+        }
+        repeat(6) { rule.mainClock.advanceTimeByFrame() }
+        save("13-ranking.png")
+    }
+
     @Test
     fun renderArtGallery() {
         rule.mainClock.autoAdvance = false
         rule.setContent {
             Canvas(Modifier.fillMaxSize()) {
                 drawBackdrop(3.2f, 1f) // 피버 중 배경
-                val y = size.height * 0.22f
+                // 과일 13종을 격자로 (5열)
+                val columns = 5
+                val cellW = size.width / columns
+                val cellH = size.height * 0.125f
                 CropKind.entries.forEachIndexed { i, kind ->
+                    val col = i % columns
+                    val row = i / columns
                     drawCrop(
                         kind = kind,
-                        center = Offset(size.width * (0.18f + i * 0.165f), y),
-                        radius = size.width * kind.radius,
-                        rotation = 0f,
-                        neon = i % 2 == 0,
-                        time = 3.2f
-                    )
-                }
-                val y2 = size.height * 0.48f
-                CropKind.entries.forEachIndexed { i, kind ->
-                    drawCrop(
-                        kind = kind,
-                        center = Offset(size.width * (0.18f + i * 0.165f), y2),
-                        radius = size.width * kind.radius,
-                        rotation = 25f,
-                        neon = i % 2 == 1,
+                        center = Offset(
+                            cellW * (col + 0.5f),
+                            size.height * 0.08f + cellH * row
+                        ),
+                        radius = size.width * 0.072f,
+                        rotation = if (row % 2 == 0) 0f else 25f,
+                        neon = i % 4 == 0,
                         time = 3.2f
                     )
                 }

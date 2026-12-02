@@ -352,10 +352,18 @@ fun DrawScope.drawCrop(kind: CropKind, center: Offset, radius: Float, rotation: 
     rotate(degrees = rotation, pivot = center) {
         when (kind) {
             CropKind.WATERMELON -> drawWatermelon(center, radius, time)
+            CropKind.KOREAN_MELON -> drawKoreanMelon(center, radius)
             CropKind.POTATO -> drawPotato(center, radius)
             CropKind.SWEET_POTATO -> drawSweetPotato(center, radius)
-            CropKind.KOREAN_MELON -> drawKoreanMelon(center, radius)
+            CropKind.PEAR -> drawPear(center, radius)
+            CropKind.PEACH -> drawPeach(center, radius)
+            CropKind.COCONUT -> drawCoconut(center, radius)
             CropKind.CHESTNUT -> drawChestnut(center, radius)
+            CropKind.GRAPE -> drawGrape(center, radius)
+            CropKind.CHERRY -> drawCherry(center, radius)
+            CropKind.PLUM -> drawPlum(center, radius)
+            CropKind.TANGERINE -> drawTangerine(center, radius)
+            CropKind.APPLE -> drawApple(center, radius)
         }
     }
     if (neon) drawNeonRing(kind, center, radius, time, rotation)
@@ -591,4 +599,364 @@ private fun DrawScope.drawChestnut(c: Offset, r: Float) {
         cap = StrokeCap.Round
     )
     drawFace(Offset(c.x, c.y + r * 0.12f), r * 0.92f, Color(0xFF2A1606))
+}
+
+// ------------------------------------------------------------------ 새로 추가한 과일 9종
+// 대: 참외(기존 것을 큰 바구니 크기로 옮김) · 중: 배·복숭아·코코넛 · 소: 포도·체리·자두·귤·사과
+
+/** 포도: 보랏빛 알 10개가 모인 송이. 꼭지와 잎이 위에 있습니다. */
+private fun DrawScope.drawGrape(c: Offset, r: Float) {
+    drawLine(
+        Color(0xFF6B4A1E),
+        Offset(c.x + r * 0.06f, c.y - r * 0.52f),
+        Offset(c.x + r * 0.18f, c.y - r * 1.02f),
+        strokeWidth = r * 0.08f,
+        cap = StrokeCap.Round
+    )
+    drawOval(Color(0xFF4E9C3A), Offset(c.x + r * 0.18f, c.y - r * 1.12f), Size(r * 0.64f, r * 0.26f))
+    drawOval(Color(0xFF6FBF52).copy(alpha = 0.7f), Offset(c.x + r * 0.24f, c.y - r * 1.08f), Size(r * 0.46f, r * 0.16f))
+
+    val berryR = r * 0.40f
+    val berries = listOf(
+        Offset(-0.52f, -0.52f), Offset(0f, -0.58f), Offset(0.54f, -0.50f),
+        Offset(-0.70f, -0.02f), Offset(-0.22f, -0.08f), Offset(0.26f, -0.08f), Offset(0.72f, 0.02f),
+        Offset(-0.42f, 0.46f), Offset(0.06f, 0.42f), Offset(0.50f, 0.48f)
+    )
+    for (p in berries) {
+        val center = Offset(c.x + p.x * r, c.y + p.y * r)
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(Color(0xFFB473E8), Color(0xFF7B3FA8), Color(0xFF46206A)),
+                center = Offset(center.x - berryR * 0.35f, center.y - berryR * 0.40f),
+                radius = berryR * 1.7f
+            ),
+            radius = berryR,
+            center = center
+        )
+        drawCircle(
+            Color(0xFF31114A).copy(alpha = 0.85f),
+            berryR,
+            center,
+            style = Stroke(width = berryR * 0.12f)
+        )
+        drawCircle(
+            Color.White.copy(alpha = 0.50f),
+            berryR * 0.20f,
+            Offset(center.x - berryR * 0.32f, center.y - berryR * 0.36f)
+        )
+    }
+    drawFace(Offset(c.x, c.y + r * 0.12f), r * 0.82f, Color(0xFF2A0E3A))
+}
+
+/** 체리: 빨간 두 알과 마주 잡은 꼭지, 위에 잎. */
+private fun DrawScope.drawCherry(c: Offset, r: Float) {
+    val berryR = r * 0.50f
+    val left = Offset(c.x - r * 0.44f, c.y + r * 0.34f)
+    val right = Offset(c.x + r * 0.48f, c.y + r * 0.24f)
+    drawLine(
+        Color(0xFF5E8C2A),
+        Offset(left.x, left.y - berryR * 0.7f),
+        Offset(c.x + r * 0.02f, c.y - r * 1.00f),
+        strokeWidth = r * 0.07f,
+        cap = StrokeCap.Round
+    )
+    drawLine(
+        Color(0xFF5E8C2A),
+        Offset(right.x, right.y - berryR * 0.7f),
+        Offset(c.x + r * 0.02f, c.y - r * 0.96f),
+        strokeWidth = r * 0.07f,
+        cap = StrokeCap.Round
+    )
+    drawOval(Color(0xFF4E9C3A), Offset(c.x - r * 0.52f, c.y - r * 1.18f), Size(r * 0.74f, r * 0.30f))
+    drawOval(Color(0xFF6FBF52).copy(alpha = 0.75f), Offset(c.x - r * 0.44f, c.y - r * 1.14f), Size(r * 0.48f, r * 0.18f))
+
+    // 오른쪽 알을 먼저 그려 왼쪽 알이 앞에 오게 합니다.
+    for (center in listOf(right, left)) {
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(Color(0xFFF04B5E), Color(0xFFC21831), Color(0xFF7A0A1C)),
+                center = Offset(center.x - berryR * 0.35f, center.y - berryR * 0.40f),
+                radius = berryR * 1.7f
+            ),
+            radius = berryR,
+            center = center
+        )
+        drawCircle(
+            Color(0xFF5A0714).copy(alpha = 0.9f),
+            berryR,
+            center,
+            style = Stroke(width = berryR * 0.12f)
+        )
+        drawCircle(
+            Color.White.copy(alpha = 0.55f),
+            berryR * 0.18f,
+            Offset(center.x - berryR * 0.34f, center.y - berryR * 0.40f)
+        )
+    }
+    drawFace(Offset(left.x, left.y + berryR * 0.10f), r * 0.70f, Color(0xFF3A0610))
+}
+
+/** 자두: 보랏빛 둥근 몸에 가운데 골과 잎. */
+private fun DrawScope.drawPlum(c: Offset, r: Float) {
+    val w = r * 1.94f
+    val h = r * 1.88f
+    val topLeft = Offset(c.x - w / 2f, c.y - h / 2f)
+    drawOval(
+        brush = Brush.radialGradient(
+            listOf(Color(0xFFB45CC8), Color(0xFF84329A), Color(0xFF521A66)),
+            center = Offset(c.x - w * 0.20f, c.y - h * 0.24f),
+            radius = w * 0.85f
+        ),
+        topLeft = topLeft,
+        size = Size(w, h)
+    )
+    val oval = Path().apply { addOval(Rect(topLeft, Size(w, h))) }
+    clipPath(oval) {
+        drawOval(
+            Color(0xFF3B1248).copy(alpha = 0.45f),
+            Offset(c.x - w * 0.04f, c.y - h * 0.50f),
+            Size(w * 0.08f, h * 1.0f)
+        )
+        drawOval(
+            Color(0xFFFFE3FF).copy(alpha = 0.22f),
+            Offset(c.x - w * 0.38f, c.y - h * 0.34f),
+            Size(w * 0.34f, h * 0.20f)
+        )
+        drawOval(
+            Color(0xFF2E0A3A).copy(alpha = 0.25f),
+            Offset(c.x + w * 0.10f, c.y + h * 0.16f),
+            Size(w * 0.36f, h * 0.28f)
+        )
+    }
+    drawPath(oval, Color(0xFF41103F), style = Stroke(width = r * 0.055f))
+    drawLine(
+        Color(0xFF5E8C2A),
+        Offset(c.x, c.y - h * 0.44f),
+        Offset(c.x + r * 0.14f, c.y - r * 0.96f),
+        strokeWidth = r * 0.07f,
+        cap = StrokeCap.Round
+    )
+    drawOval(Color(0xFF4E9C3A), Offset(c.x + r * 0.10f, c.y - r * 1.08f), Size(r * 0.64f, r * 0.24f))
+    drawFace(Offset(c.x + r * 0.02f, c.y + h * 0.12f), r, Color(0xFF2C0B2E))
+}
+
+/** 귤: 주황 껍질에 결, 위에 작은 잎. */
+private fun DrawScope.drawTangerine(c: Offset, r: Float) {
+    val w = r * 1.96f
+    val h = r * 1.84f
+    val topLeft = Offset(c.x - w / 2f, c.y - h / 2f)
+    drawOval(Color(0xFFFFA22B), topLeft, Size(w, h))
+    val oval = Path().apply { addOval(Rect(topLeft, Size(w, h))) }
+    clipPath(oval) {
+        drawOval(
+            Color(0xFFFFC75E).copy(alpha = 0.55f),
+            Offset(c.x - w * 0.36f, c.y - h * 0.36f),
+            Size(w * 0.52f, h * 0.34f)
+        )
+        drawOval(
+            Color(0xFFC96A05).copy(alpha = 0.35f),
+            Offset(c.x + w * 0.12f, c.y + h * 0.10f),
+            Size(w * 0.38f, h * 0.30f)
+        )
+        for (i in 0 until 5) {
+            val a = i * 1.26f
+            drawCircle(
+                Color(0xFF7A4302).copy(alpha = 0.16f),
+                r * 0.03f,
+                Offset(c.x + cos(a) * w * 0.28f, c.y + sin(a) * h * 0.26f)
+            )
+        }
+    }
+    drawPath(oval, Color(0xFFB45D05), style = Stroke(width = r * 0.055f))
+    drawLine(
+        Color(0xFF5E8C2A),
+        Offset(c.x, c.y - h * 0.44f),
+        Offset(c.x + r * 0.06f, c.y - r * 0.92f),
+        strokeWidth = r * 0.07f,
+        cap = StrokeCap.Round
+    )
+    drawOval(Color(0xFF4E9C3A), Offset(c.x + r * 0.02f, c.y - r * 1.04f), Size(r * 0.58f, r * 0.22f))
+    drawFace(Offset(c.x, c.y + h * 0.10f), r, Color(0xFF5A3603))
+}
+
+/** 사과: 위가 살짝 들어간 빨간 몸, 꼭지와 잎. */
+private fun DrawScope.drawApple(c: Offset, r: Float) {
+    val body = Path().apply {
+        moveTo(c.x, c.y - r * 0.86f)
+        cubicTo(c.x + r * 0.52f, c.y - r * 1.16f, c.x + r * 1.06f, c.y - r * 0.62f, c.x + r * 0.96f, c.y + r * 0.06f)
+        cubicTo(c.x + r * 0.88f, c.y + r * 0.80f, c.x + r * 0.30f, c.y + r * 1.04f, c.x, c.y + r * 0.92f)
+        cubicTo(c.x - r * 0.30f, c.y + r * 1.04f, c.x - r * 0.88f, c.y + r * 0.80f, c.x - r * 0.96f, c.y + r * 0.06f)
+        cubicTo(c.x - r * 1.06f, c.y - r * 0.62f, c.x - r * 0.52f, c.y - r * 1.16f, c.x, c.y - r * 0.86f)
+        close()
+    }
+    drawPath(
+        body,
+        Brush.radialGradient(
+            listOf(Color(0xFFF04A4A), Color(0xFFC61C2C), Color(0xFF820A1A)),
+            center = Offset(c.x - r * 0.35f, c.y - r * 0.30f),
+            radius = r * 1.9f
+        )
+    )
+    clipPath(body) {
+        drawOval(
+            Color(0xFFFFD0C8).copy(alpha = 0.28f),
+            Offset(c.x - r * 0.62f, c.y - r * 0.52f),
+            Size(r * 0.46f, r * 0.30f)
+        )
+        drawOval(
+            Color(0xFF4A030C).copy(alpha = 0.22f),
+            Offset(c.x + r * 0.18f, c.y + r * 0.30f),
+            Size(r * 0.62f, r * 0.46f)
+        )
+        drawOval(
+            Color(0xFF7A0F1E).copy(alpha = 0.35f),
+            Offset(c.x + r * 0.02f, c.y - r * 0.62f),
+            Size(r * 0.08f, r * 0.30f)
+        )
+    }
+    drawPath(body, Color(0xFF6B0714), style = Stroke(width = r * 0.055f))
+    drawLine(
+        Color(0xFF5B3A16),
+        Offset(c.x, c.y - r * 0.84f),
+        Offset(c.x + r * 0.12f, c.y - r * 1.22f),
+        strokeWidth = r * 0.08f,
+        cap = StrokeCap.Round
+    )
+    drawOval(Color(0xFF4E9C3A), Offset(c.x + r * 0.12f, c.y - r * 1.30f), Size(r * 0.56f, r * 0.22f))
+    drawFace(Offset(c.x, c.y + r * 0.18f), r * 0.92f, Color(0xFF3A040C))
+}
+
+/** 배: 위가 가늘고 아래가 넓은 초록빛 몸, 껍질 점. */
+private fun DrawScope.drawPear(c: Offset, r: Float) {
+    val body = Path().apply {
+        moveTo(c.x, c.y - r * 1.02f)
+        cubicTo(c.x + r * 0.30f, c.y - r * 0.98f, c.x + r * 0.40f, c.y - r * 0.46f, c.x + r * 0.64f, c.y - r * 0.10f)
+        cubicTo(c.x + r * 0.92f, c.y + r * 0.34f, c.x + r * 0.78f, c.y + r * 0.98f, c.x, c.y + r * 1.02f)
+        cubicTo(c.x - r * 0.78f, c.y + r * 0.98f, c.x - r * 0.92f, c.y + r * 0.34f, c.x - r * 0.64f, c.y - r * 0.10f)
+        cubicTo(c.x - r * 0.40f, c.y - r * 0.46f, c.x - r * 0.30f, c.y - r * 0.98f, c.x, c.y - r * 1.02f)
+        close()
+    }
+    drawPath(
+        body,
+        Brush.radialGradient(
+            listOf(Color(0xFFEFF29A), Color(0xFFC9D24B), Color(0xFF8C9A22)),
+            center = Offset(c.x - r * 0.30f, c.y - r * 0.25f),
+            radius = r * 1.9f
+        )
+    )
+    clipPath(body) {
+        drawOval(
+            Color(0xFFFFFBD0).copy(alpha = 0.35f),
+            Offset(c.x - r * 0.52f, c.y - r * 0.42f),
+            Size(r * 0.40f, r * 0.26f)
+        )
+        drawOval(
+            Color(0xFF6E7A18).copy(alpha = 0.22f),
+            Offset(c.x + r * 0.16f, c.y + r * 0.34f),
+            Size(r * 0.54f, r * 0.42f)
+        )
+        for (i in 0 until 7) {
+            val a = i * 0.9f
+            drawCircle(
+                Color(0xFF6E7A18).copy(alpha = 0.30f),
+                r * 0.022f,
+                Offset(c.x + cos(a) * r * 0.55f, c.y + sin(a * 1.3f) * r * 0.55f + r * 0.10f)
+            )
+        }
+    }
+    drawPath(body, Color(0xFF6E7A18), style = Stroke(width = r * 0.055f))
+    drawLine(
+        Color(0xFF5B3A16),
+        Offset(c.x, c.y - r * 1.00f),
+        Offset(c.x + r * 0.06f, c.y - r * 1.26f),
+        strokeWidth = r * 0.075f,
+        cap = StrokeCap.Round
+    )
+    drawOval(Color(0xFF4E9C3A), Offset(c.x + r * 0.06f, c.y - r * 1.32f), Size(r * 0.52f, r * 0.20f))
+    drawFace(Offset(c.x, c.y + r * 0.20f), r * 0.92f, Color(0xFF3E4A0A))
+}
+
+/** 복숭아: 분홍빛 몸에 가운데 골, 위에 잎. */
+private fun DrawScope.drawPeach(c: Offset, r: Float) {
+    val w = r * 1.98f
+    val h = r * 1.86f
+    val topLeft = Offset(c.x - w / 2f, c.y - h / 2f)
+    drawOval(
+        brush = Brush.radialGradient(
+            listOf(Color(0xFFFFD2B0), Color(0xFFFF9C7A), Color(0xFFE56C5C)),
+            center = Offset(c.x - w * 0.18f, c.y - h * 0.22f),
+            radius = w * 0.9f
+        ),
+        topLeft = topLeft,
+        size = Size(w, h)
+    )
+    val oval = Path().apply { addOval(Rect(topLeft, Size(w, h))) }
+    clipPath(oval) {
+        drawOval(
+            Color(0xFFD9584E).copy(alpha = 0.30f),
+            Offset(c.x - w * 0.035f, c.y - h * 0.50f),
+            Size(w * 0.07f, h * 1.0f)
+        )
+        drawOval(
+            Color(0xFFFFE7D2).copy(alpha = 0.32f),
+            Offset(c.x - w * 0.40f, c.y - h * 0.34f),
+            Size(w * 0.34f, h * 0.22f)
+        )
+        drawOval(
+            Color(0xFFE8604F).copy(alpha = 0.28f),
+            Offset(c.x + w * 0.14f, c.y + h * 0.06f),
+            Size(w * 0.34f, h * 0.34f)
+        )
+    }
+    drawPath(oval, Color(0xFFC95545), style = Stroke(width = r * 0.055f))
+    drawLine(
+        Color(0xFF5E8C2A),
+        Offset(c.x - r * 0.04f, c.y - h * 0.42f),
+        Offset(c.x + r * 0.02f, c.y - r * 0.94f),
+        strokeWidth = r * 0.065f,
+        cap = StrokeCap.Round
+    )
+    drawOval(Color(0xFF4E9C3A), Offset(c.x, c.y - r * 1.06f), Size(r * 0.58f, r * 0.22f))
+    drawFace(Offset(c.x, c.y + h * 0.12f), r, Color(0xFF5A1A12))
+}
+
+/** 코코넛: 갈색 껍질에 섬유 결, 위쪽 세 구멍. */
+private fun DrawScope.drawCoconut(c: Offset, r: Float) {
+    val body = Path().apply {
+        addOval(Rect(Offset(c.x - r * 0.98f, c.y - r * 0.94f), Size(r * 1.96f, r * 1.88f)))
+    }
+    drawPath(
+        body,
+        Brush.radialGradient(
+            listOf(Color(0xFFA9713F), Color(0xFF7A4A24), Color(0xFF46260F)),
+            center = Offset(c.x - r * 0.32f, c.y - r * 0.38f),
+            radius = r * 1.9f
+        )
+    )
+    clipPath(body) {
+        for (i in 0 until 9) {
+            val a = i * 0.7f
+            drawLine(
+                Color(0xFF3E210C).copy(alpha = 0.35f),
+                Offset(c.x + cos(a) * r * 0.35f, c.y - r * 0.90f + sin(a) * r * 0.10f),
+                Offset(c.x + cos(a) * r * 0.90f, c.y + r * 0.55f),
+                strokeWidth = r * 0.05f,
+                cap = StrokeCap.Round
+            )
+        }
+        drawOval(
+            Color(0xFFF2E2C4).copy(alpha = 0.30f),
+            Offset(c.x - r * 0.34f, c.y + r * 0.24f),
+            Size(r * 0.68f, r * 0.36f)
+        )
+    }
+    drawPath(body, Color(0xFF34200C), style = Stroke(width = r * 0.06f))
+    for (i in 0 until 3) {
+        drawCircle(
+            Color(0xFF2E1A08).copy(alpha = 0.8f),
+            r * 0.055f,
+            Offset(c.x + (i - 1) * r * 0.20f, c.y - r * 0.62f)
+        )
+    }
+    drawFace(Offset(c.x, c.y + r * 0.12f), r * 0.90f, Color(0xFF2A1606))
 }

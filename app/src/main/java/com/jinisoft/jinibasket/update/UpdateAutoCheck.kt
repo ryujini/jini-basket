@@ -1,6 +1,7 @@
 package com.jinisoft.jinibasket.update
 
 import android.content.Context
+import com.jinisoft.jinibasket.data.InternetPolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -23,6 +24,8 @@ object UpdateAutoCheck {
         if (started) return
         started = true
         if (UpdateBus.state.value.phase != UpdatePhase.IDLE) return
+        // 설정에서 '외부 인터넷 연결 허용'을 껐으면 새 버전을 확인하지 않습니다.
+        if (!InternetPolicy.isAllowed(context)) return
 
         val result = withContext(Dispatchers.IO) { UpdateChecker.fetch() }
         val info = (result as? UpdateChecker.Result.Success)?.info ?: return

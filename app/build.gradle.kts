@@ -18,8 +18,8 @@ android {
         applicationId = "com.jinisoft.jinibasket"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.1.2"
+        versionCode = 5
+        versionName = "1.2.0"
     }
 
     signingConfigs {
@@ -81,6 +81,9 @@ android {
                 val roboHome = layout.buildDirectory.dir("robo-home").get().asFile.apply { mkdirs() }
                 test.systemProperty("user.home", roboHome.absolutePath)
                 test.systemProperty("java.io.tmpdir", roboHome.absolutePath)
+                // 스레드를 적게 쓸 수 있는 환경(작은 CI 러너·컨테이너)에서도 테스트 JVM 이 뜨도록
+                // GC/JIT 스레드 수를 줄입니다(테스트 결과에는 영향이 없습니다).
+                test.jvmArgs("-XX:ActiveProcessorCount=1", "-Xss512k")
                 // 화면 미리보기 테스트(로보렉트릭)는 오래 걸리고 로컬 확인용이므로
                 // CI(GitHub Actions 는 CI=true)와 -PskipPreview 에서는 건너뜁니다.
                 val skipPreview = project.hasProperty("skipPreview") ||

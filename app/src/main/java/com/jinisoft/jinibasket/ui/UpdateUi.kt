@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.jinisoft.jinibasket.data.InternetPolicy
 import com.jinisoft.jinibasket.update.ApkSignature
 import com.jinisoft.jinibasket.update.InstallHelper
 import com.jinisoft.jinibasket.update.UpdateAutoCheck
@@ -104,6 +105,8 @@ fun UpdatePanel(onClose: () -> Unit) {
     var readyApk by remember { mutableStateOf(UpdateStore.pendingApk(context)) }
     var message by remember { mutableStateOf<String?>(null) }
     var signatureMismatch by remember { mutableStateOf(false) }
+    // 설정의 '외부 인터넷 연결 허용'. 꺼져 있으면 확인·내려받기를 하지 않습니다.
+    val internetAllowed = InternetPolicy.isAllowed(context)
 
     // 예전에 다른 서명 키로 배포된 앱 위에는 덮어쓰기 설치가 안 됩니다. 미리 알아 둡니다.
     LaunchedEffect(state.readyApkPath) {
@@ -119,6 +122,10 @@ fun UpdatePanel(onClose: () -> Unit) {
     }
 
     fun startDownload() {
+        if (!internetAllowed) {
+            message = InternetPolicy.BLOCKED_MESSAGE
+            return
+        }
         val info = UpdateBus.state.value.info ?: return
         UpdateAutoCheck.clearSkip(context)
         UpdateService.start(context, info)
@@ -134,6 +141,10 @@ fun UpdatePanel(onClose: () -> Unit) {
 
     fun checkLatest() {
         if (checking || state.phase == UpdatePhase.DOWNLOADING) return
+        if (!internetAllowed) {
+            message = InternetPolicy.BLOCKED_MESSAGE
+            return
+        }
         scope.launch {
             checking = true
             message = null
@@ -188,7 +199,7 @@ fun UpdatePanel(onClose: () -> Unit) {
 
     // 화면을 열면 한 번 조용히 확인합니다(자동으로 받아 둔 진행률이 있으면 그대로 보여 줍니다).
     LaunchedEffect(Unit) {
-        if (UpdateBus.state.value.phase == UpdatePhase.IDLE) checkLatest()
+        if (internetAllowed && UpdateBus.state.value.phase == UpdatePhase.IDLE) checkLatest()
     }
 
     Box(
@@ -230,14 +241,15 @@ fun UpdatePanel(onClose: () -> Unit) {
             Spacer(Modifier.height(12.dp))
 
             // 지금 상태 한 줄
-            val statusText = when (state.phase) {
-                UpdatePhase.IDLE -> "새 버전이 있는지 확인해 볼 수 있어요."
-                UpdatePhase.CHECKING -> "새 버전을 확인하는 중…"
+            val statusText = when {
+                !internetAllowed -> InternetPolicy.BLOCKED_MESSAGE
+                state.phase == UpdatePhase.IDLE -> "새 버전이 있는지 확인해 볼 수 있어요."
+                state.phase == UpdatePhase.CHECKING -> "새 버전을 확인하는 중…"
                 else -> state.status
             }
             Text(
                 statusText.ifBlank { "새 버전이 있는지 확인해 볼 수 있어요." },
-                color = PanelSoft,
+                color = if (!internetAllowed) PanelAmber else PanelSoft,
                 fontSize = 12.sp,
                 lineHeight = 17.sp
             )
@@ -387,12 +399,13 @@ fun UpdatePanel(onClose: () -> Unit) {
             }
 
             PanelButton(
-                label = when (state.phase) {
-                    UpdatePhase.CHECKING -> "확인하는 중…"
-                    UpdatePhase.DOWNLOADING -> "내려받는 중…"
+                label = when {
+                    !internetAllowed -> "인터넷이 꺼져 있어 확인할 수 없어요"
+                    state.phase == UpdatePhase.CHECKING -> "확인하는 중…"
+                    state.phase == UpdatePhase.DOWNLOADING -> "내려받는 중…"
                     else -> "최신 버전 확인 / 업데이트"
                 },
-                enabled = !checking && state.phase != UpdatePhase.DOWNLOADING,
+                enabled = internetAllowed && !checking && state.phase != UpdatePhase.DOWNLOADING,
                 primary = state.phase != UpdatePhase.AVAILABLE && state.phase != UpdatePhase.DOWNLOADED,
             ) {
                 checkLatest()
@@ -565,6 +578,11 @@ private fun needsNotificationPermission(context: Context): Boolean =
         PackageManager.PERMISSION_GRANTED
 
 private fun openPage(context: Context, url: String) {
+    // 설정에서 '외부 인터넷 연결 허용'을 껐으면 바깥 페이지도 열지 않습니다.
+    if (!InternetPolicy.isAllowed(context)) {
+        Toast.makeText(context, InternetPolicy.BLOCKED_MESSAGE, Toast.LENGTH_LONG).show()
+        return
+    }
     runCatching {
         context.startActivity(
             android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))

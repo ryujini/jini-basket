@@ -11,8 +11,12 @@ enum class BasketSize(val label: String, val widthFactor: Float) {
 }
 
 /**
- * 작물 5종. 크기·점수·떨어지는 속도가 모두 다릅니다.
+ * 작물 13종. 바구니 크기별로 점수와 떨어지는 속도가 정해져 있습니다.
  * radius 는 플레이 영역 너비에 대한 비율입니다.
+ *
+ * 점수는 같은 바구니 크기끼리 같습니다(대 1점 · 중 3점 · 소 5점).
+ * 작은 과일일수록 빨리 떨어져 받기 어렵기 때문에 점수가 높습니다.
+ * 같은 크기 안에서도 [fallSpeed] 와 [radius] 를 조금씩 달리해 받는 맛을 다르게 했습니다.
  */
 enum class CropKind(
     val size: BasketSize,
@@ -21,25 +25,50 @@ enum class CropKind(
     val radius: Float,
     val koreanName: String
 ) {
+    // 대 바구니 (1점)
     WATERMELON(BasketSize.LARGE, 1, 0.62f, 0.086f, "수박"),
+    KOREAN_MELON(BasketSize.LARGE, 1, 0.56f, 0.078f, "참외"),
+
+    // 중 바구니 (3점)
     POTATO(BasketSize.MEDIUM, 3, 1.00f, 0.058f, "감자"),
     SWEET_POTATO(BasketSize.MEDIUM, 3, 0.92f, 0.055f, "고구마"),
-    KOREAN_MELON(BasketSize.MEDIUM, 3, 1.08f, 0.060f, "참외"),
-    CHESTNUT(BasketSize.SMALL, 5, 1.65f, 0.043f, "밤");
+    PEAR(BasketSize.MEDIUM, 3, 0.98f, 0.060f, "배"),
+    PEACH(BasketSize.MEDIUM, 3, 1.04f, 0.056f, "복숭아"),
+    COCONUT(BasketSize.MEDIUM, 3, 0.88f, 0.062f, "코코넛"),
+
+    // 소 바구니 (5점)
+    CHESTNUT(BasketSize.SMALL, 5, 1.65f, 0.043f, "밤"),
+    GRAPE(BasketSize.SMALL, 5, 1.52f, 0.044f, "포도"),
+    CHERRY(BasketSize.SMALL, 5, 1.72f, 0.038f, "체리"),
+    PLUM(BasketSize.SMALL, 5, 1.60f, 0.042f, "자두"),
+    TANGERINE(BasketSize.SMALL, 5, 1.55f, 0.045f, "귤"),
+    APPLE(BasketSize.SMALL, 5, 1.58f, 0.046f, "사과");
 
     /** 형광(네온) 버전의 발광 색. */
     val neonColorArgb: Long
         get() = when (this) {
             WATERMELON -> 0xFF39FF14
+            KOREAN_MELON -> 0xFFFFE500
             POTATO -> 0xFF00E5FF
             SWEET_POTATO -> 0xFFFF2FD0
-            KOREAN_MELON -> 0xFFFFE500
+            PEAR -> 0xFFC8FF3D
+            PEACH -> 0xFFFFC46B
+            COCONUT -> 0xFFB9A8FF
             CHESTNUT -> 0xFFFF7A00
+            GRAPE -> 0xFFB44DFF
+            CHERRY -> 0xFFFF2D55
+            PLUM -> 0xFF8A6BFF
+            TANGERINE -> 0xFFFFB300
+            APPLE -> 0xFFFF4D6A
         }
 
     companion object {
-        /** 대 바구니 = 수박 / 중 바구니 = 감자·고구마·참외 / 소 바구니 = 밤 */
+        /** 대 바구니 = 수박·참외 / 중 바구니 = 감자·고구마·배·복숭아·코코넛 / 소 바구니 = 밤·포도·체리·자두·귤·사과 */
         val bySize: Map<BasketSize, List<CropKind>> = entries.groupBy { it.size }
+
+        /** 바구니 크기별 작물 이름(시작 화면 안내에 씁니다). */
+        fun namesFor(size: BasketSize): String =
+            (bySize[size] ?: emptyList()).joinToString("·") { it.koreanName }
     }
 }
 

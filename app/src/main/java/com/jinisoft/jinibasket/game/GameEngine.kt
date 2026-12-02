@@ -45,13 +45,27 @@ class GameEngine(
          */
         private const val MIN_SIDE_GAP_SECONDS = 1.15f
 
-        /** 레인별 등장 확률(합 1.0). 수박이 조금 적게 나옵니다. */
-        private val SPAWN_WEIGHTS = mapOf(
-            CropKind.WATERMELON to 0.19f,
-            CropKind.POTATO to 0.24f,
-            CropKind.SWEET_POTATO to 0.20f,
-            CropKind.KOREAN_MELON to 0.21f,
-            CropKind.CHESTNUT to 0.16f
+        /**
+         * 작물별 등장 확률(합 1.0).
+         *
+         * 대·중·소 바구니가 대략 20% · 47% · 33% 로 나오게 맞췄습니다.
+         * (한 작물을 받았을 때 기대 점수 ≈ 3.3점 — 과일을 늘리기 전의 2.9점과 비슷해
+         *  레벨 목표 점수의 난이도가 크게 흔들리지 않습니다.)
+         */
+        internal val SPAWN_WEIGHTS: Map<CropKind, Float> = mapOf(
+            CropKind.WATERMELON to 0.105f,
+            CropKind.KOREAN_MELON to 0.095f,
+            CropKind.POTATO to 0.105f,
+            CropKind.SWEET_POTATO to 0.095f,
+            CropKind.PEAR to 0.095f,
+            CropKind.PEACH to 0.090f,
+            CropKind.COCONUT to 0.085f,
+            CropKind.CHESTNUT to 0.060f,
+            CropKind.GRAPE to 0.055f,
+            CropKind.CHERRY to 0.050f,
+            CropKind.PLUM to 0.055f,
+            CropKind.TANGERINE to 0.055f,
+            CropKind.APPLE to 0.055f
         )
     }
 

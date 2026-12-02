@@ -113,11 +113,15 @@ class GameEngineTest {
     @Test
     fun eachSizeMatchesOnlyItsCrops() {
         assertEquals(BasketSize.LARGE, CropKind.WATERMELON.size)
+        assertEquals(BasketSize.LARGE, CropKind.KOREAN_MELON.size)
         assertEquals(
-            setOf(CropKind.POTATO, CropKind.SWEET_POTATO, CropKind.KOREAN_MELON),
+            setOf(CropKind.POTATO, CropKind.SWEET_POTATO, CropKind.PEAR, CropKind.PEACH, CropKind.COCONUT),
             CropKind.bySize[BasketSize.MEDIUM]!!.toSet()
         )
-        assertEquals(listOf(CropKind.CHESTNUT), CropKind.bySize[BasketSize.SMALL])
+        assertEquals(
+            setOf(CropKind.CHESTNUT, CropKind.GRAPE, CropKind.CHERRY, CropKind.PLUM, CropKind.TANGERINE, CropKind.APPLE),
+            CropKind.bySize[BasketSize.SMALL]!!.toSet()
+        )
     }
 
     // ---------------------------------------------------------------- 두 바구니 독립
@@ -230,11 +234,13 @@ class GameEngineTest {
         assertEquals(4, engine.score)
         engine.dropAndCatch(CropKind.SWEET_POTATO, Side.LEFT, top = false)
         assertEquals(7, engine.score)
-        engine.dropAndCatch(CropKind.KOREAN_MELON, Side.RIGHT, top = false)
-        assertEquals(10, engine.score)
+        engine.dropAndCatch(CropKind.KOREAN_MELON, Side.RIGHT, top = false) // 참외도 대 바구니 = 1점
+        assertEquals(8, engine.score)
+        engine.dropAndCatch(CropKind.PEAR, Side.LEFT, top = true) // 3점
+        assertEquals(11, engine.score)
         engine.dropAndCatch(CropKind.CHESTNUT, Side.LEFT, top = true) // 5점
-        assertEquals(15, engine.score)
-        assertEquals(5, engine.caught)
+        assertEquals(16, engine.score)
+        assertEquals(6, engine.caught)
     }
 
     // ---------------------------------------------------------------- 피버
