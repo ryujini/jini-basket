@@ -92,6 +92,11 @@ class ScreenRenderTest {
         }
         repeat(12) { rule.mainClock.advanceTimeByFrame() }
         save("06-start-silent.png")
+
+        // 게임 화면 HUD 에도 '폰 무음' 표시가 들어가는지 확인합니다.
+        rule.onNodeWithText("시작하기").performClick()
+        repeat(30) { rule.mainClock.advanceTimeByFrame() }
+        save("07-play-silent.png")
     }
 
     @Test
