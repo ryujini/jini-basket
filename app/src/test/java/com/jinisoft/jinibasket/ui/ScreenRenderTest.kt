@@ -2,6 +2,8 @@ package com.jinisoft.jinibasket.ui
 
 import android.graphics.Bitmap
 import android.graphics.Canvas as AndroidCanvas
+import android.content.Context
+import android.media.AudioManager
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
 import com.jinisoft.jinibasket.game.BasketSize
 import com.jinisoft.jinibasket.game.Lane
 import com.jinisoft.jinibasket.game.CropKind
@@ -74,6 +77,21 @@ class ScreenRenderTest {
         // 아무것도 받지 않고 계속 놓쳐 게임오버까지
         repeat(60 * 40) { rule.mainClock.advanceTimeByFrame() }
         save("03-gameover.png")
+    }
+
+    @Test
+    fun renderStartInSilentMode() {
+        // 폰이 무음 모드일 때 시작 화면: 소리·진동이 나지 않는다는 안내가 보이는지 확인합니다.
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        audioManager.ringerMode = AudioManager.RINGER_MODE_SILENT
+
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            MaterialTheme { JiniBasketApp() }
+        }
+        repeat(12) { rule.mainClock.advanceTimeByFrame() }
+        save("06-start-silent.png")
     }
 
     @Test

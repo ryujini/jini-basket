@@ -6,8 +6,16 @@ import android.media.ToneGenerator
 /**
  * 효과음 담당. 별도 음원 파일 없이 안드로이드 기본 톤(ToneGenerator)으로
  * 바구니 이동·크기 전환·받기·형광·피버·실패 소리를 냅니다.
+ *
+ * 톤은 미디어 볼륨(`STREAM_MUSIC`)으로 나므로 폰을 무음·진동으로 바꿔도 그대로 납니다.
+ * 그래서 소리를 낼 때마다 [ringerMode] 로 폰의 벨소리 모드를 확인해,
+ * 일반 모드가 아니면 아무 소리도 내지 않습니다.
+ *
+ * @param ringerMode 지금 폰의 벨소리 모드([AudioManager.ringerMode])를 돌려주는 함수.
  */
-class Sfx {
+class Sfx(
+    private val ringerMode: () -> Int = { AudioManager.RINGER_MODE_NORMAL }
+) {
 
     private var tone: ToneGenerator? = null
 
@@ -23,7 +31,7 @@ class Sfx {
     }
 
     private fun play(type: Int, millis: Int) {
-        if (!enabled) return
+        if (!RingerPolicy.soundAllowed(enabled, ringerMode())) return
         runCatching { gen()?.startTone(type, millis) }
     }
 

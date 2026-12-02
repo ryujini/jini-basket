@@ -2,6 +2,7 @@ package com.jinisoft.jinibasket.ui
 
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.media.AudioManager
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -61,7 +62,9 @@ import com.jinisoft.jinibasket.data.BestScore
 import com.jinisoft.jinibasket.fx.BgmPlayer
 import com.jinisoft.jinibasket.fx.BgmSynth
 import com.jinisoft.jinibasket.fx.Haptics
+import com.jinisoft.jinibasket.fx.RingerModeWatcher
 import com.jinisoft.jinibasket.fx.Sfx
+import com.jinisoft.jinibasket.fx.currentRingerMode
 import com.jinisoft.jinibasket.game.BasketSize
 import com.jinisoft.jinibasket.game.CropKind
 import com.jinisoft.jinibasket.game.FallingCrop
@@ -118,8 +121,10 @@ private data class RunSummary(
 @Composable
 fun JiniBasketApp() {
     val context = LocalContext.current
-    val haptics = remember { Haptics(context) }
-    val sfx = remember { Sfx() }
+    // 폰의 벨소리 모드(일반·진동·무음)를 그때그때 읽어 소리·진동을 내도 되는지 판단합니다.
+    val ringerModeOf: () -> Int = remember(context) { { currentRingerMode(context) } }
+    val haptics = remember { Haptics(context, ringerModeOf) }
+    val sfx = remember { Sfx(ringerModeOf) }
     val bgm = remember { BgmPlayer() }
     val store = remember { BestScore(context) }
     val engine = remember { GameEngine() }
@@ -134,13 +139,25 @@ fun JiniBasketApp() {
     var showUpdate by remember { mutableStateOf(false) }
     val appVersion = remember { UpdateAutoCheck.appVersion(context) }
     var countdown by remember { mutableStateOf(0f) }
+    var ringerMode by remember { mutableIntStateOf(currentRingerMode(context)) }
     val frame = remember { mutableIntStateOf(0) }
+
+    // 앱이 켜져 있는 동안 폰의 무음·진동 ↔ 일반 모드 전환을 즉시 따라갑니다.
+    val ringerWatcher = remember(context) {
+        RingerModeWatcher(context) { mode -> ringerMode = mode }
+    }
+    DisposableEffect(Unit) {
+        ringerWatcher.start()
+        onDispose { ringerWatcher.stop() }
+    }
 
     LaunchedEffect(Unit) { bgm.prepare() }
     LaunchedEffect(hapticOn) { haptics.enabled = hapticOn }
-    LaunchedEffect(soundOn) {
-        sfx.enabled = soundOn
+    LaunchedEffect(soundOn, ringerMode) {
+        // 앱 소리 토글이 켜져 있고 폰이 일반 모드일 때만 소리가 납니다.
+        bgm.setRingerNormal(ringerMode == AudioManager.RINGER_MODE_NORMAL)
         bgm.setEnabled(soundOn)
+        sfx.enabled = soundOn
     }
     DisposableEffect(Unit) {
         onDispose {
@@ -347,6 +364,9 @@ fun JiniBasketApp() {
         bgm.pause()
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        // 가려진 사이 바뀐 벨소리 모드를 놓쳤을 수 있어 실제 모드를 한 번 더 읽습니다.
+        ringerMode = currentRingerMode(context)
+        bgm.setRingerNormal(ringerMode == AudioManager.RINGER_MODE_NORMAL)
         paused = false
         if (phase == Phase.PLAYING) bgm.resume()
     }
@@ -390,6 +410,7 @@ fun JiniBasketApp() {
                     hud = hud,
                     hapticOn = hapticOn,
                     soundOn = soundOn,
+                    ringerMode = ringerMode,
                     onToggleHaptic = { hapticOn = !hapticOn; haptics.button() },
                     onToggleSound = { soundOn = !soundOn; if (!soundOn) sfx.button() }
                 )
@@ -430,6 +451,7 @@ fun JiniBasketApp() {
                 bestLevel = store.bestLevel,
                 hapticOn = hapticOn,
                 soundOn = soundOn,
+                ringerMode = ringerMode,
                 onToggleHaptic = { hapticOn = !hapticOn; haptics.button() },
                 onToggleSound = { soundOn = !soundOn; if (!soundOn) sfx.button() },
                 version = appVersion,
@@ -675,6 +697,7 @@ private fun HudBar(
     hud: Hud,
     hapticOn: Boolean,
     soundOn: Boolean,
+    ringerMode: Int,
     onToggleHaptic: () -> Unit,
     onToggleSound: () -> Unit
 ) {
@@ -765,6 +788,16 @@ private fun HudBar(
                 )
             }
             Spacer(Modifier.weight(1f))
+            if (ringerMode != AudioManager.RINGER_MODE_NORMAL) {
+                // 토글은 켜져 있지만 폰 설정 때문에 소리가 나지 않는 상태를 알려 줍니다.
+                Text(
+                    text = if (ringerMode == AudioManager.RINGER_MODE_SILENT) "폰 무음" else "폰 진동",
+                    color = Amber,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.width(6.dp))
+            }
             ToggleChip(if (hapticOn) "📳" else "📴", hapticOn, onToggleHaptic)
             Spacer(Modifier.width(6.dp))
             ToggleChip(if (soundOn) "🔊" else "🔇", soundOn, onToggleSound)
@@ -986,6 +1019,7 @@ private fun StartOverlay(
     bestLevel: Int,
     hapticOn: Boolean,
     soundOn: Boolean,
+    ringerMode: Int,
     onToggleHaptic: () -> Unit,
     onToggleSound: () -> Unit,
     version: String,
@@ -1072,6 +1106,19 @@ private fun StartOverlay(
                 ToggleChip(if (soundOn) "🔊" else "🔇", soundOn, onToggleSound)
                 Spacer(Modifier.width(6.dp))
                 Text("효과음·BGM", color = SoftText, fontSize = 11.sp)
+            }
+            if (ringerMode != AudioManager.RINGER_MODE_NORMAL) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = if (ringerMode == AudioManager.RINGER_MODE_SILENT) {
+                        "폰이 무음 모드예요. 소리도 진동도 나지 않아요."
+                    } else {
+                        "폰이 진동 모드예요. 진동만 울리고 소리는 나지 않아요."
+                    },
+                    color = SoftText,
+                    fontSize = 10.sp,
+                    textAlign = TextAlign.Center
+                )
             }
             Spacer(Modifier.height(6.dp))
             UpdateEntry(version = version, onOpen = onOpenUpdate)

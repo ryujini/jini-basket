@@ -1,6 +1,7 @@
 package com.jinisoft.jinibasket.fx
 
 import android.content.Context
+import android.media.AudioManager
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -9,8 +10,16 @@ import android.os.VibratorManager
 /**
  * 진동 담당. 바구니 이동·크기 전환·작물 받기·형광 작물·피버·실패를
  * 모두 다른 세기와 리듬으로 울립니다. (VIBRATE 권한)
+ *
+ * 폰이 무음 모드면 사용자가 완전히 조용히 해 둔 것이므로 진동도 울리지 않습니다.
+ * 진동 모드에서는 소리 없이 진동만 남깁니다.
+ *
+ * @param ringerMode 지금 폰의 벨소리 모드([AudioManager.ringerMode])를 돌려주는 함수.
  */
-class Haptics(context: Context) {
+class Haptics(
+    context: Context,
+    private val ringerMode: () -> Int = { AudioManager.RINGER_MODE_NORMAL }
+) {
 
     private val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         context.applicationContext.getSystemService(VibratorManager::class.java)?.defaultVibrator
@@ -22,7 +31,7 @@ class Haptics(context: Context) {
     var enabled: Boolean = true
 
     private fun ready(): Vibrator? {
-        if (!enabled) return null
+        if (!RingerPolicy.hapticsAllowed(enabled, ringerMode())) return null
         val v = vibrator ?: return null
         return if (v.hasVibrator()) v else null
     }

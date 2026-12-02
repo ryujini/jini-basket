@@ -1,11 +1,12 @@
-# 지니바구니 (JiniBasket) v1.1.1
+# 지니바구니 (JiniBasket) v1.1.2
 
 굴러 내려오는 작물을 **딱 맞는 크기의 바구니**로 받아 내는 아케이드 게임입니다.
 **바구니가 두 개**(왼쪽·오른쪽)로 늘었고, **레벨 1~20** 스테이지와 **코드로 합성한 아케이드 BGM**이 들어갔습니다.
+v1.1.2 부터는 **폰이 무음·진동 모드일 때 소리·진동이 나지 않습니다**.
 안드로이드 네이티브(Kotlin + Jetpack Compose Canvas)로 만들었고, 그림·연출·음악·진동까지 전부 코드로 그립니다.
 
 - 패키지: `com.jinisoft.jinibasket`
-- 버전: **1.1.1** (`versionCode 3`)
+- 버전: **1.1.2** (`versionCode 4`)
 - 최소 지원: Android 8.0 (API 26) / 대상: API 34
 - 크기: 약 5.7MB (arm64-v8a, armeabi-v7a, x86, x86_64)
 
@@ -78,6 +79,10 @@
 - **피버**: 같은 24박을 172 BPM 으로 몰아치는 변주(약 8.4초) + 마지막 마디 반짝이 아르페지오
 - 상단 **소리 토글(🔊/🔇)** 하나로 효과음과 BGM 을 함께 끄고 켭니다.
 - 앱이 백그라운드로 내려가거나 게임오버·홈 이동 시 BGM 이 즉시 멈추고, 돌아오면 이어서 재생됩니다.
+- **폰이 무음·진동 모드면 미디어 볼륨과 상관없이 소리가 나지 않습니다**(v1.1.2).
+  앱이 켜져 있는 동안 폰을 무음·진동으로 바꾸면 BGM 이 곧바로 멈추고, 일반 모드로 돌아오면
+  게임 중이고 소리 토글이 켜져 있을 때 다시 재생됩니다(방송 수신 + `onResume` 재확인).
+  조건은 `앱 소리 토글 && 폰이 일반 모드` 하나로 판단합니다(`fx/SoundPolicy.kt` 의 `BgmGate`).
 
 ### 7. 진동 (`VIBRATE`)
 | 상황 | 진동 |
@@ -93,14 +98,17 @@
 | 전체 클리어 | 길고 화려한 축하 |
 | 실패·하트 차감 | 강한 경고 패턴 |
 
+- **폰이 무음 모드면 진동도 울리지 않고, 진동 모드에서는 진동만 남습니다**(v1.1.2).
+  시작 화면과 상단 HUD 에 `폰 무음`/`폰 진동` 표시가 나와, 소리 토글이 켜져 있어도 조용한 이유를 알 수 있습니다.
+
 ## 빌드
 
 ```sh
 export JAVA_HOME=/workspace/tools/jdk-17.0.21.1+2
 export PATH="$JAVA_HOME/bin:$PATH"
-export SIGNING_KEY_FILE=/workspace/keys/jini-release.p12
-export SIGNING_STORE_PASS=…   # keys/credentials.txt
-export SIGNING_ALIAS=jinibrowser
+export SIGNING_KEY_FILE=/workspace/keys/jini-apps-release.p12
+export SIGNING_STORE_PASS=$(cat /workspace/keys/jini-apps-release.pass)
+export SIGNING_ALIAS=jini-release
 export SIGNING_KEY_PASS=$SIGNING_STORE_PASS
 gradle :app:testDebugUnitTest
 gradle :app:assembleRelease
@@ -108,7 +116,7 @@ gradle :app:assembleRelease
 
 GitHub Actions(`Build APK`)는 테스트 실행 후 공통 서명 키로 서명한 APK 아티팩트를 올립니다. 릴리스에는 이 아티팩트를 그대로 올립니다.
 
-## 단위 테스트 (91개)
+## 단위 테스트 (117개)
 
 - **두 바구니 독립 판정**: 같은 순간 양쪽에서 받기, 왼쪽 바구니가 오른쪽 레인을 못 받음, 크기·위치가 서로 영향 없음, 한쪽만 이동
 - **터치**: 왼쪽 절반 → 왼쪽 바구니만, 오른쪽 절반 → 오른쪽 바구니만, 두 손가락 동시
@@ -119,13 +127,18 @@ GitHub Actions(`Build APK`)는 테스트 실행 후 공통 서명 키로 서명�
 - **BGM 합성**: 두 테마의 루프 길이·악보 24박 일치, 피버가 더 빠름(BPM·초당 음 수), 무음 구간 없음, 16비트 범위·적정 음량, 같은 입력에 항상 같은 파형, 루프 시작이 조용함
 - **화면 배치**: 레인 분리, 좌우 구역과 터치 사분면 일치, 바구니가 화면 밖으로 나가지 않음
 - **업데이트**: 버전 비교(`1.10 > 1.9`, `v` 접두어, 꼬리표), GitHub 릴리스 JSON 해석(APK 자산 선택), 진행률·크기 글자
+- **무음·진동 모드(v1.1.2)**: 일반/진동/무음 × 소리·진동 토글 판단표, 무음·진동으로 바뀌면 BGM 즉시 정지,
+  일반 모드 복귀 시 재생(게임 중·토글 켜짐일 때만), 토글이 꺼져 있으면 일반 모드여도 조용함,
+  화면이 가려진 동안 복귀하면 대기 후 재개, 게임오버 뒤에는 모드가 바뀌어도 다시 틀지 않음,
+  무음 중 바뀐 피버 변주가 복귀 때 그 곡으로 재생, 벨소리 모드 방송 수신·해제
 
 ```sh
 gradle :app:testDebugUnitTest
 ```
 
 화면을 실기기 없이 눈으로 확인하는 미리보기 테스트(`ScreenRenderTest`, 로보렉트릭)도 들어 있습니다.
-PNG 는 `app/build/preview/` 에 저장되며, 오래 걸리므로 CI 에서는 자동으로 건너뜁니다.
+PNG 는 `app/build/preview/` 에 저장되며(01-start · 02-play · 03-gameover · 04-art · 05-arena · 06-start-silent),
+오래 걸리므로 CI 에서는 자동으로 건너뜁니다.
 
 ```sh
 gradle :app:testDebugUnitTest --tests "*ScreenRenderTest*"   # 미리보기 PNG 생성
@@ -133,6 +146,7 @@ gradle :app:testDebugUnitTest --tests "*ScreenRenderTest*"   # 미리보기 PNG 
 
 ## 서명 키
 
-v1.1.1 부터는 **지니 앱 공통 키**로 서명합니다: `keys/jini-release.p12` (alias `jinibrowser`, 인증서 SHA-256 `4EF694473149B386435B47247AA2804CCDE50BCC74DABDAF4BC033CEBFF7AF2A`). GitHub Actions 의 `SIGNING_KEYSTORE_B64` secret 과 같은 키이며, 워크플로가 이 지문을 검사합니다.
+v1.1.1 부터는 **지니 앱 공통 키**로 서명합니다: `keys/jini-apps-release.p12` (alias `jini-release`, 인증서 SHA-256 `4EF694473149B386435B47247AA2804CCDE50BCC74DABDAF4BC033CEBFF7AF2A`). GitHub Actions 의 `SIGNING_KEYSTORE_B64` secret 과 같은 키이며, 워크플로가 이 지문을 검사합니다. v1.1.2 도 같은 키로 서명해 v1.1.1 위에 덮어쓰기로 올라갑니다.
 
-v1.0.0 ~ v1.1.0 릴리스는 전용 키(`8BD0EBD9…`, DN `OU=JiniBasket`)로 서명되어 있어, 그 키의 키스토어는 현재 workspace 에 없습니다. 그래서 **v1.1.0 에서 v1.1.1 로 갈 때만 삭제 후 설치**가 필요하고, v1.1.1 이후 버전은 모두 덮어쓰기로 올라갑니다.
+v1.0.0 ~ v1.1.0 릴리스는 전용 키(`keys/jini-basket-release.jks`, SHA-256 `8BD0EBD9…295A`, DN `OU=JiniBasket`)로 서명되어 있습니다. 그래서 **v1.1.0 에서 v1.1.1 로 갈 때만 삭제 후 설치**가 필요합니다.
+아직 v1.1.0(전용 키)을 쓰는 폰에는 서명이 달라 v1.1.2 를 덮어 설치할 수 없으므로, 같은 내용을 전용 키로도 서명해 `downloads/jini-basket-v1.1.2-for-v1.1.0.apk` 로 따로 둡니다(릴리스에는 올리지 않습니다).
